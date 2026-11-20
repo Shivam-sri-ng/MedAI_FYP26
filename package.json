@@ -1,0 +1,13 @@
+{
+  "name": "ai-disease-prediction-system",
+  "version": "1.0.0",
+  "description": "AI Based Disease Prediction and Doctor Recommendation System",
+  "scripts": {
+    "dev": "run_project.bat",
+    "start": "run_project.bat",
+    "ml": "cd ml-service && .\\venv\\Scripts\\python.exe app.py",
+    "backend": "cd backend && npm run dev",
+    "frontend": "cd frontend && npm run dev",
+    "test": "cd backend && npm test"
+  }
+}

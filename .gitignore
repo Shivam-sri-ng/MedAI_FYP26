@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+*/node_modules/
+**/node_modules/
+
+# Python Virtual Environments
+venv/
+*/venv/
+**/venv/
+.venv/
+*/.venv/
+**/.venv/
+__pycache__/
+*/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Production Builds
+dist/
+*/dist/
+**/dist/
+build/
+
+# Environment Secrets
+.env
+.env.local
+.env.*.local
+*.env
+backend/.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# System Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

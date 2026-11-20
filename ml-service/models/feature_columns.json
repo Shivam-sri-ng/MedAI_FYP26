@@ -1,0 +1,33 @@
+{
+  "best_model": "Logistic Regression",
+  "features": [
+    "fever",
+    "fatigue",
+    "weight_loss",
+    "bone_pain",
+    "night_sweats",
+    "swollen_nodes",
+    "frequent_infections",
+    "easy_bruising"
+  ],
+  "metrics": {
+    "Naive Bayes": {
+      "accuracy": 0.59,
+      "precision": 0.5957,
+      "recall": 0.56,
+      "f1_score": 0.5773
+    },
+    "Logistic Regression": {
+      "accuracy": 0.99,
+      "precision": 1.0,
+      "recall": 0.98,
+      "f1_score": 0.9899
+    },
+    "Random Forest": {
+      "accuracy": 0.97,
+      "precision": 0.9796,
+      "recall": 0.96,
+      "f1_score": 0.9697
+    }
+  }
+}

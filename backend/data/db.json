@@ -1,0 +1,965 @@
+{
+  "users": [
+    {
+      "_id": "usr_admin_001",
+      "name": "System Administrator",
+      "email": "admin@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOvefDYGx6/a/bRvt0UxH1e.HzwYB7v7rUG",
+      "role": "ADMIN",
+      "createdAt": "2026-10-04T15:02:58.017Z"
+    },
+    {
+      "_id": "usr_doc_001",
+      "name": "Dr. Sarah Mitchell",
+      "email": "dr.sarah@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "usr_doc_002",
+      "name": "Dr. Rajesh Rao",
+      "email": "dr.rajesh@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "usr_doc_003",
+      "name": "Dr. Anita Desai",
+      "email": "dr.anita@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "usr_doc_004",
+      "name": "Dr. David Miller",
+      "email": "dr.david@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "usr_doc_005",
+      "name": "Dr. Vikram Malhotra",
+      "email": "dr.vikram@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-16T16:20:00.000Z"
+    },
+    {
+      "_id": "usr_doc_006",
+      "name": "Dr. Priya Sharma",
+      "email": "dr.priya@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-16T16:20:00.000Z"
+    },
+    {
+      "_id": "usr_doc_007",
+      "name": "Dr. Aris Thorne",
+      "email": "dr.aris@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-16T16:20:00.000Z"
+    },
+    {
+      "_id": "usr_doc_008",
+      "name": "Dr. Rohan Mehta",
+      "email": "dr.rohan@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-16T16:20:00.000Z"
+    },
+    {
+      "_id": "usr_doc_009",
+      "name": "Dr. Ananya Sen",
+      "email": "dr.ananya@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-16T16:20:00.000Z"
+    },
+    {
+      "_id": "usr_doc_010",
+      "name": "Dr. Kabir Verma",
+      "email": "dr.kabir@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOveWfghCyjCpkWVLXSCAXeYJE79cVNOJ62",
+      "role": "DOCTOR",
+      "createdAt": "2026-10-16T16:20:00.000Z"
+    },
+    {
+      "_id": "usr_pat_001",
+      "name": "John Doe",
+      "email": "patient@medai.com",
+      "password": "$2a$10$.8Em7ZZTcK/VSpTZfZzOvemQyY9nBpZknc.nhRCYGY9TQWALII.JC",
+      "role": "PATIENT",
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "emb_8bf5773mutydk7h",
+      "name": "Test User",
+      "email": "testpatient@example.com",
+      "password": "$2a$10$y4p/J6pL71F.gZV/afKdgOmSUqKZ2Xgpr3u0UqNjlTx8r4NH.hKjC",
+      "role": "PATIENT",
+      "createdAt": "2026-10-04T15:05:38.958Z"
+    },
+    {
+      "_id": "emb_mbmyn6gmutypajq",
+      "name": "Shivam Srivastava",
+      "email": "shivamsrisrivastava2@gmail.com",
+      "password": "$2a$10$A8zkth8gmCc7biBZ8DkGG.FkozZmKzD4ICoWWiShyjVmcFpHRLdh2",
+      "role": "PATIENT",
+      "createdAt": "2026-10-04T15:14:46.310Z"
+    }
+  ],
+  "patients": [
+    {
+      "_id": "pat_001",
+      "userId": "usr_pat_001",
+      "age": 34,
+      "gender": "Male",
+      "phone": "+1 555-0199-432",
+      "address": "742 Evergreen Terrace, Springfield",
+      "bloodGroup": "O+",
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "emb_g40bxtumutydk7k",
+      "userId": "emb_8bf5773mutydk7h",
+      "age": 29,
+      "gender": "Male",
+      "phone": "9876543210",
+      "address": "Mumbai, India",
+      "bloodGroup": "B+",
+      "createdAt": "2026-10-04T15:05:38.960Z"
+    },
+    {
+      "_id": "emb_n113bpomutypajs",
+      "userId": "emb_mbmyn6gmutypajq",
+      "age": 22,
+      "gender": "Male",
+      "phone": "+919170845849",
+      "address": "Rajendra Nager Colony Post Peer Nagar ghazipur uttar pradesh",
+      "bloodGroup": "O+",
+      "createdAt": "2026-10-04T15:14:46.312Z"
+    }
+  ],
+  "doctors": [
+    {
+      "_id": "doc_001",
+      "userId": "usr_doc_001",
+      "name": "Dr. Sarah Mitchell",
+      "specialization": "Hematologist",
+      "qualification": "MBBS, MD (Hematology), FACP",
+      "experience": 14,
+      "hospital": "Apex Medical Center & Institute",
+      "location": "Metro City Hospital Tower A",
+      "consultationFee": 750,
+      "available": true,
+      "availableSlots": [
+        "09:00 AM",
+        "10:30 AM",
+        "02:00 PM",
+        "04:00 PM"
+      ],
+      "createdAt": "2026-10-04T15:02:58.018Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.6139,
+      "longitude": 77.209,
+      "address": "Metro City Hospital Tower A"
+    },
+    {
+      "_id": "doc_002",
+      "userId": "usr_doc_002",
+      "name": "Dr. Rajesh Rao",
+      "specialization": "Oncologist",
+      "qualification": "MBBS, MS, DNB (Medical Oncology)",
+      "experience": 16,
+      "hospital": "National Cancer Research Hospital",
+      "location": "Healthcare Boulevard East",
+      "consultationFee": 900,
+      "available": true,
+      "availableSlots": [
+        "10:00 AM",
+        "11:30 AM",
+        "03:00 PM",
+        "05:00 PM"
+      ],
+      "createdAt": "2026-10-04T15:02:58.018Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.6289,
+      "longitude": 77.221,
+      "address": "Healthcare Boulevard East"
+    },
+    {
+      "_id": "doc_003",
+      "userId": "usr_doc_003",
+      "name": "Dr. Anita Desai",
+      "specialization": "Pathologist",
+      "qualification": "MBBS, MD (Pathology), DCP",
+      "experience": 11,
+      "hospital": "Central Clinical Diagnostic Labs",
+      "location": "Parkside Medical District",
+      "consultationFee": 600,
+      "available": true,
+      "availableSlots": [
+        "09:30 AM",
+        "11:00 AM",
+        "01:30 PM",
+        "03:30 PM"
+      ],
+      "createdAt": "2026-10-04T15:02:58.018Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.643900000000002,
+      "longitude": 77.233,
+      "address": "Parkside Medical District"
+    },
+    {
+      "_id": "doc_004",
+      "userId": "usr_doc_004",
+      "name": "Dr. David Miller",
+      "specialization": "General Physician",
+      "qualification": "MBBS, MD (General Medicine)",
+      "experience": 9,
+      "hospital": "St. Jude Community Hospital",
+      "location": "Downtown Health Plaza",
+      "consultationFee": 450,
+      "available": true,
+      "availableSlots": [
+        "09:00 AM",
+        "10:00 AM",
+        "11:00 AM",
+        "02:00 PM",
+        "03:00 PM"
+      ],
+      "createdAt": "2026-10-04T15:02:58.018Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.658900000000003,
+      "longitude": 77.245,
+      "address": "Downtown Health Plaza"
+    },
+    {
+      "_id": "doc_005",
+      "userId": "usr_doc_005",
+      "name": "Dr. Vikram Malhotra",
+      "specialization": "Cardiologist",
+      "qualification": "MBBS, MD, DM (Cardiology), FACC",
+      "experience": 15,
+      "hospital": "Heart & Vascular Care Institute",
+      "location": "South City Cardiac Center",
+      "consultationFee": 850,
+      "available": true,
+      "availableSlots": [
+        "09:30 AM",
+        "11:00 AM",
+        "02:30 PM",
+        "04:30 PM"
+      ],
+      "createdAt": "2026-10-16T16:20:00.000Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.601,
+      "longitude": 77.215,
+      "address": "South City Cardiac Center, Block C"
+    },
+    {
+      "_id": "doc_006",
+      "userId": "usr_doc_006",
+      "name": "Dr. Priya Sharma",
+      "specialization": "Pulmonologist",
+      "qualification": "MBBS, MD (Pulmonary Medicine), FCCP",
+      "experience": 12,
+      "hospital": "Chest & Respiratory Care Hospital",
+      "location": "Green Park Medical Enclave",
+      "consultationFee": 700,
+      "available": true,
+      "availableSlots": [
+        "10:00 AM",
+        "11:30 AM",
+        "03:00 PM",
+        "05:00 PM"
+      ],
+      "createdAt": "2026-10-16T16:20:00.000Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.567,
+      "longitude": 77.205,
+      "address": "Green Park Medical Enclave, Wing 2"
+    },
+    {
+      "_id": "doc_007",
+      "userId": "usr_doc_007",
+      "name": "Dr. Aris Thorne",
+      "specialization": "Neurologist",
+      "qualification": "MBBS, MD, DM (Neurology)",
+      "experience": 13,
+      "hospital": "NeuroScience Super Speciality Hospital",
+      "location": "Midtown Neuro Institute",
+      "consultationFee": 800,
+      "available": true,
+      "availableSlots": [
+        "09:00 AM",
+        "11:00 AM",
+        "01:30 PM",
+        "04:00 PM"
+      ],
+      "createdAt": "2026-10-16T16:20:00.000Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.635,
+      "longitude": 77.218,
+      "address": "Midtown Neuro Institute, Tower B"
+    },
+    {
+      "_id": "doc_008",
+      "userId": "usr_doc_008",
+      "name": "Dr. Rohan Mehta",
+      "specialization": "Orthopedic",
+      "qualification": "MBBS, MS (Orthopedics), MCh",
+      "experience": 14,
+      "hospital": "Bone & Joint Care Center",
+      "location": "Westside Ortho Care",
+      "consultationFee": 650,
+      "available": true,
+      "availableSlots": [
+        "10:00 AM",
+        "12:00 PM",
+        "02:00 PM",
+        "04:30 PM"
+      ],
+      "createdAt": "2026-10-16T16:20:00.000Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.65,
+      "longitude": 77.195,
+      "address": "Westside Ortho Care, Health Plaza"
+    },
+    {
+      "_id": "doc_009",
+      "userId": "usr_doc_009",
+      "name": "Dr. Ananya Sen",
+      "specialization": "Dermatologist",
+      "qualification": "MBBS, MD (Dermatology & Venereology)",
+      "experience": 10,
+      "hospital": "Skin & Allergy Specialty Clinic",
+      "location": "Ring Road Skin Pavilion",
+      "consultationFee": 550,
+      "available": true,
+      "availableSlots": [
+        "09:30 AM",
+        "11:30 AM",
+        "02:00 PM",
+        "03:30 PM"
+      ],
+      "createdAt": "2026-10-16T16:20:00.000Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.585,
+      "longitude": 77.235,
+      "address": "Ring Road Skin Pavilion, Suite 4"
+    },
+    {
+      "_id": "doc_010",
+      "userId": "usr_doc_010",
+      "name": "Dr. Kabir Verma",
+      "specialization": "General Physician",
+      "qualification": "MBBS, MD (Internal Medicine & Infectious Diseases)",
+      "experience": 11,
+      "hospital": "Global Infectious Disease Institute",
+      "location": "Central Health Square",
+      "consultationFee": 500,
+      "available": true,
+      "availableSlots": [
+        "09:00 AM",
+        "10:30 AM",
+        "01:00 PM",
+        "03:00 PM"
+      ],
+      "createdAt": "2026-10-16T16:20:00.000Z",
+      "isVerified": true,
+      "verificationStatus": "VERIFIED",
+      "latitude": 28.625,
+      "longitude": 77.21,
+      "address": "Central Health Square, Medical Block"
+    }
+  ],
+  "predictions": [
+    {
+      "_id": "emb_wlqt231mwou7r5p",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 1,
+        "night_sweats": 0,
+        "swollen_nodes": 1,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "High Symptom Pattern Detected",
+      "riskLevel": "HIGH",
+      "probability": 0.92,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-11-20T10:29:43.357Z"
+    },
+    {
+      "_id": "emb_st7agacmwou03j9",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 1,
+        "night_sweats": 0,
+        "swollen_nodes": 1,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "High Symptom Pattern Detected",
+      "riskLevel": "HIGH",
+      "probability": 0.92,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-11-20T10:23:46.149Z"
+    },
+    {
+      "_id": "emb_k0nkkbsmwosfksv",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 1,
+        "night_sweats": 0,
+        "swollen_nodes": 1,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "High Symptom Pattern Detected",
+      "riskLevel": "HIGH",
+      "probability": 0.92,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-11-20T09:39:49.135Z"
+    },
+    {
+      "_id": "emb_tam7fammwoqthfg",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 1,
+        "night_sweats": 0,
+        "swollen_nodes": 1,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "High Symptom Pattern Detected",
+      "riskLevel": "HIGH",
+      "probability": 0.92,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-11-20T08:54:38.716Z"
+    },
+    {
+      "_id": "emb_fnh91crmwoqql7f",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 1,
+        "night_sweats": 0,
+        "swollen_nodes": 1,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "High Symptom Pattern Detected",
+      "riskLevel": "HIGH",
+      "probability": 0.92,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-11-20T08:52:23.643Z"
+    },
+    {
+      "_id": "emb_4vsjp9lmvb5zmb3",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0.01,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-16T16:10:50.415Z"
+    },
+    {
+      "_id": "emb_vjlm11cmv3pta40",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0.03,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-11T11:03:37.584Z"
+    },
+    {
+      "_id": "emb_q0u736qmv3ps085",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "I have noticeable unexplained weight loss and frequent recurrent bacterial infections"
+      },
+      "prediction": "Patient reports unexplained weight loss accompanied by frequent, recurrent bacterial infections.",
+      "riskLevel": "URGENT",
+      "probability": null,
+      "modelUsed": "Gemini (gemini-3.8-flash)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This information is AI-generated for educational triage purposes and does NOT constitute a medical diagnosis or treatment plan. Always consult a licensed healthcare professional for clinical evaluation.",
+      "createdAt": "2026-10-11T11:02:38.117Z"
+    },
+    {
+      "_id": "emb_eyl50lgmv3pr2j6",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मेरी हड्डियों में तेज दर्द है, रात को पसीना आता है, गले में गांठ है और शरीर पर नील पड़ रहे हैं"
+      },
+      "prediction": "मरीज को हड्डियों में तेज दर्द, रात में पसीना आना, गले में गांठ (सूजन) और शरीर पर बिना किसी चोट के नील पड़ने (bruising) की शिकायत है।",
+      "riskLevel": "URGENT",
+      "probability": null,
+      "modelUsed": "Gemini (gemini-3.8-flash)",
+      "recommendedSpecialization": "Hematologist",
+      "disclaimer": "This information is AI-generated for educational triage purposes and does NOT constitute a medical diagnosis or treatment plan. Always consult a licensed healthcare professional for clinical evaluation.",
+      "createdAt": "2026-10-11T11:01:54.450Z"
+    },
+    {
+      "_id": "emb_8ihldximuu0hlj8",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 1,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0.04,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T16:04:46.532Z"
+    },
+    {
+      "_id": "emb_nz7rqtamutzra0g",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:44:18.544Z"
+    },
+    {
+      "_id": "emb_b69079dmutzqsmt",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:43:56.021Z"
+    },
+    {
+      "_id": "emb_ut3wypfmutzqj8z",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:43:43.859Z"
+    },
+    {
+      "_id": "emb_5d4oub0mutzqbda",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 1,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0.04,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:43:33.646Z"
+    },
+    {
+      "_id": "emb_18u0coomutzo5c3",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 1,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0.04,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:41:52.515Z"
+    },
+    {
+      "_id": "emb_87yorvdmutz8tzd",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:29:57.961Z"
+    },
+    {
+      "_id": "emb_52ddbzomutz89i8",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:29:31.424Z"
+    },
+    {
+      "_id": "emb_4rek7wrmutz85aj",
+      "patientId": "emb_n113bpomutypajs",
+      "symptoms": {
+        "fever": 0,
+        "fatigue": 0,
+        "weight_loss": 0,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0,
+      "modelUsed": "Logistic Regression (Voice AI)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based voice preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-04T15:29:25.963Z"
+    },
+    {
+      "_id": "pred_001",
+      "patientId": "pat_001",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 1,
+        "weight_loss": 1,
+        "bone_pain": 1,
+        "night_sweats": 0,
+        "swollen_nodes": 1,
+        "frequent_infections": 0,
+        "easy_bruising": 1
+      },
+      "prediction": "High Symptom Pattern Detected",
+      "riskLevel": "HIGH",
+      "probability": 0.84,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "Hematologist",
+      "disclaimer": "This AI-based preliminary risk indication is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-10-03T15:02:58.018Z"
+    }
+  ],
+  "appointments": [
+    {
+      "_id": "emb_w1xg3afmwou7r3h",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2099-01-28",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "COMPLETED",
+      "createdAt": "2026-11-20T10:29:43.277Z"
+    },
+    {
+      "_id": "emb_xmaj8khmwou03ha",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2099-01-26",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "COMPLETED",
+      "createdAt": "2026-11-20T10:23:46.078Z"
+    },
+    {
+      "_id": "emb_hxk0ahamwosfkr8",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2099-01-08",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "BOOKED",
+      "createdAt": "2026-11-20T09:39:49.076Z"
+    },
+    {
+      "_id": "emb_m72e04ymwoqthd3",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2099-01-18",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "CANCELLED",
+      "createdAt": "2026-11-20T08:54:38.631Z"
+    },
+    {
+      "_id": "emb_65v62domwoqql2c",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2099-01-04",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "BOOKED",
+      "createdAt": "2026-11-20T08:52:23.460Z"
+    },
+    {
+      "_id": "emb_kl0aiopmwoqnlbm",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2099-01-06",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "BOOKED",
+      "createdAt": "2026-11-20T08:50:03.826Z"
+    },
+    {
+      "_id": "emb_czq1gahmvb757cg",
+      "patientId": "pat_001",
+      "doctorId": "doc_005",
+      "predictionId": null,
+      "appointmentDate": "2026-10-28",
+      "appointmentTime": "09:30 AM",
+      "reason": "Cardiac evaluation following symptoms",
+      "status": "COMPLETED",
+      "createdAt": "2026-10-16T16:43:10.576Z"
+    },
+    {
+      "_id": "emb_hwazppumvb6rhb4",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2026-10-25",
+      "appointmentTime": "09:00 AM",
+      "reason": "Consultation for clinical evaluation",
+      "status": "APPOINTMENT_REQUEST",
+      "createdAt": "2026-10-16T16:32:30.304Z"
+    },
+    {
+      "_id": "emb_qgwwyejmv3p9u4n",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2026-12-10",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "APPOINTMENT_REQUEST",
+      "createdAt": "2026-10-11T10:48:30.407Z"
+    },
+    {
+      "_id": "emb_es4a079mv3p0cjd",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2026-12-16",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "APPOINTMENT_REQUEST",
+      "createdAt": "2026-10-11T10:41:07.705Z"
+    },
+    {
+      "_id": "emb_r5oo1e3mv3oo7q8",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": null,
+      "appointmentDate": "2026-11-20",
+      "appointmentTime": "09:00 AM",
+      "reason": "Initial consultation",
+      "status": "APPOINTMENT_REQUEST",
+      "createdAt": "2026-10-11T10:31:41.600Z"
+    },
+    {
+      "_id": "appt_001",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "predictionId": "pred_001",
+      "appointmentDate": "2026-10-15",
+      "appointmentTime": "10:30 AM",
+      "reason": "Follow-up consultation regarding persistent fatigue, swollen lymph nodes, and high preliminary risk score.",
+      "status": "BOOKED",
+      "createdAt": "2026-10-04T03:02:58.018Z"
+    }
+  ],
+  "medicalRecords": [
+    {
+      "_id": "emb_ic8bvs6mwowa1mf",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "appointmentId": "emb_xmaj8khmwou03ha",
+      "predictionId": null,
+      "notes": "afsffawwwfxccxsf",
+      "prescriptions": [
+        "aadaffwfwwww"
+      ],
+      "createdAt": "2026-11-20T11:27:29.463Z"
+    },
+    {
+      "_id": "emb_bqekptvmwow9pei",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "appointmentId": "emb_w1xg3afmwou7r3h",
+      "predictionId": null,
+      "notes": "Zxcvbsadgdhfcb",
+      "prescriptions": [
+        "dsfssfwev"
+      ],
+      "createdAt": "2026-11-20T11:27:13.626Z"
+    },
+    {
+      "_id": "emb_9v4w0r6mvb757ga",
+      "patientId": "pat_001",
+      "doctorId": "doc_005",
+      "appointmentId": "emb_czq1gahmvb757cg",
+      "predictionId": null,
+      "notes": "Cardiac rhythm normal. Advised lipid panel & ECG.",
+      "prescriptions": [
+        "Ecosprin 75mg daily",
+        "Atorvastatin 10mg night"
+      ],
+      "createdAt": "2026-10-16T16:43:10.714Z"
+    },
+    {
+      "_id": "rec_001",
+      "patientId": "pat_001",
+      "doctorId": "doc_001",
+      "appointmentId": "appt_001",
+      "predictionId": "pred_001",
+      "notes": "Initial clinical evaluation completed. Advised immediate Complete Blood Count (CBC) and peripheral blood smear review.",
+      "prescriptions": [
+        "CBC with Differential",
+        "Peripheral Blood Smear Examination",
+        "Multivitamin supplement daily"
+      ],
+      "createdAt": "2026-10-04T15:02:58.018Z"
+    }
+  ]
+}

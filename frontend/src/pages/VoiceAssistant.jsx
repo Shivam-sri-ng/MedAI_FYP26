@@ -1,0 +1,956 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../services/api';
+import DoctorCard from '../components/DoctorCard';
+import { appointmentService } from '../services/appointmentService';
+import { useAuth } from '../context/AuthContext';
+import {
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Activity,
+  AlertTriangle,
+  Stethoscope,
+  CheckCircle2,
+  Sparkles,
+  ArrowRight,
+  ShieldAlert,
+  Send,
+  Calendar,
+  X
+} from 'lucide-react';
+
+const getTomorrowDate = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().split('T')[0];
+};
+
+const UNIFIED_VOICE_PROMPTS = [
+  { label: '🇮🇳 तेज बुखार और कमजोरी', text: 'मुझे बहुत दिनों से तेज बुखार है और लगातार थकान और कमजोरी लगती है', lang: 'hi' },
+  { label: '🇬🇧 Persistent Fever & Fatigue', text: 'I have been suffering from persistent high fever and extreme fatigue for two weeks', lang: 'en' },
+  { label: '🇮🇳 हड्डियों में दर्द और शरीर पर नील', text: 'मेरी हड्डियों में तेज दर्द है, रात को पसीना आता है, गले में गांठ है और शरीर पर नील पड़ रहे हैं', lang: 'hi' },
+  { label: '🇬🇧 Severe Bone Pain & Bruising', text: 'I am experiencing severe bone pain, night sweats, swollen lymph nodes in my neck, and easy bruising', lang: 'en' },
+  { label: '🇮🇳 अचानक वजन घटना और बार बार संक्रमण', text: 'मेरा अचानक वजन कम हो रहा है और बार बार संक्रमण और बुखार हो जाता है', lang: 'hi' },
+  { label: '🇬🇧 Unexplained Weight Loss', text: 'I have noticeable unexplained weight loss and frequent recurrent bacterial infections', lang: 'en' }
+];
+
+const detectLanguage = (text) => {
+  if (!text || typeof text !== 'string') return 'auto';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  const hindiPattern = /\b(mujhe|mera|meri|mere|hai|hain|mein|me|se|aur|ya|bahut|tez|dard|bukhar|thakan|kamzori|kamjori|sir|sar|gale|peth|pet|chhati|ulti|chakkar|saans|sans|khoon|neel|vajan|wazan|pareshani|problem|din|dino|mahine|subah|raat|khansi|pashina|pasina)\b/i;
+  return hindiPattern.test(text) ? 'hi' : 'en';
+};
+
+const VoiceAssistant = () => {
+  const { isAuthenticated, user } = useAuth();
+  const [detectedLanguage, setDetectedLanguage] = useState('auto'); // 'auto', 'hi', or 'en'
+  const [isListening, setIsListening] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [analyzing, setAnalyzing] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [errorDetails, setErrorDetails] = useState(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Geolocation & 50 km Search Radius State
+  const [userLat, setUserLat] = useState(null);
+  const [userLng, setUserLng] = useState(null);
+  const [locationName, setLocationName] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('');
+
+  // Booking Modal State
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [appointmentDate, setAppointmentDate] = useState(getTomorrowDate());
+  const [appointmentTime, setAppointmentTime] = useState('');
+  const [reason, setReason] = useState('');
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingSuccess, setBookingSuccess] = useState(null);
+  const [bookingError, setBookingError] = useState('');
+
+  const recognitionRef = useRef(null);
+
+  // Reverse geocode GPS coordinates to human-readable City / Area name
+  const resolveCityFromCoords = async (lat, lng) => {
+    // 1. Fast local bounding box match for India / NCR (instant, zero lag, works offline)
+    if (lat >= 28.62 && lat <= 28.76 && lng >= 77.36 && lng <= 77.58) {
+      return 'Ghaziabad, Uttar Pradesh';
+    }
+    if (lat >= 28.45 && lat <= 28.62 && lng >= 77.30 && lng <= 77.55) {
+      return 'Noida, Uttar Pradesh';
+    }
+    if (lat >= 28.38 && lat <= 28.52 && lng >= 76.90 && lng <= 77.12) {
+      return 'Gurugram, Haryana';
+    }
+    if (lat >= 28.30 && lat <= 28.45 && lng >= 77.25 && lng <= 77.35) {
+      return 'Faridabad, Haryana';
+    }
+    if (lat >= 28.40 && lat <= 28.88 && lng >= 76.95 && lng <= 77.38) {
+      return 'Delhi NCR';
+    }
+
+    // 2. Fetch live reverse geocoder for any other Indian / global location
+    try {
+      const res = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const city = data.city || data.locality || data.principalSubdivision;
+        if (city) {
+          return `${city}${data.principalSubdivision ? ', ' + data.principalSubdivision : ''}`;
+        }
+      }
+    } catch (e) {
+      // Fallback if offline
+    }
+
+    return `Area (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+  };
+
+  // Request browser geolocation, resolve city name, and enforce 50 km radius
+  const detectUserLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('Geolocation is not supported by your browser. Please enter location manually.');
+      return;
+    }
+    setLocating(true);
+    setLocationStatus('Acquiring GPS & detecting city...');
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        setUserLat(lat);
+        setUserLng(lng);
+
+        const detectedCity = await resolveCityFromCoords(lat, lng);
+        setLocationName(detectedCity);
+        setLocationStatus(`📍 Detected: ${detectedCity} (${lat.toFixed(2)}, ${lng.toFixed(2)}) • 50 km doctor radius active`);
+        setLocating(false);
+      },
+      (err) => {
+        console.warn('Geolocation error:', err.message);
+        setLocationStatus('Location access denied. Doctors will be listed by general availability.');
+        setLocating(false);
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
+  };
+
+  // Auto-detect location on initial page load
+  useEffect(() => {
+    if (navigator.geolocation && !userLat) {
+      detectUserLocation();
+    }
+  }, []);
+
+  // Initialize SpeechRecognition
+  useEffect(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'hi-IN'; // Indian locale recognizes both Hindi and English naturally
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setError('');
+      };
+
+      recognition.onresult = (event) => {
+        let currentTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          currentTranscript += event.results[i][0].transcript;
+        }
+        setTranscript(currentTranscript);
+        setDetectedLanguage(detectLanguage(currentTranscript));
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error);
+        setIsListening(false);
+        if (event.error === 'not-allowed') {
+          setError('Microphone access was denied. Please allow microphone permissions or type your symptoms below.');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+    } else {
+      console.warn('SpeechRecognition is not supported in this browser.');
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.abort();
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  // Toggle Microphone
+  const toggleListening = () => {
+    if (!recognitionRef.current) {
+      setError('Speech recognition is not supported in your browser. Please try Google Chrome or Edge, or type your symptoms below.');
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      setTranscript('');
+      setDetectedLanguage('auto');
+      setError('');
+      try {
+        recognitionRef.current.start();
+      } catch (err) {
+        console.error('Recognition start error:', err);
+      }
+    }
+  };
+
+  // Submit transcript to Backend AI NLP & ML Inference
+  const handleAnalyze = async (textToAnalyze, overrideLang) => {
+    const queryText = textToAnalyze || transcript;
+    if (!queryText.trim()) {
+      setError('Please speak or enter your symptoms first.');
+      return;
+    }
+
+    const langToSend = overrideLang || (detectedLanguage !== 'auto' ? detectedLanguage : detectLanguage(queryText));
+    setAnalyzing(true);
+    setError('');
+    setErrorDetails(null);
+    setResult(null);
+
+    try {
+      const response = await api.post('/predictions/voice-analyze', {
+        speechText: queryText,
+        language: langToSend,
+        userLat,
+        userLng,
+        location: locationName || null
+      });
+
+      if (response.data.success) {
+        const data = response.data.data;
+        setResult(data);
+        // Automatically speak back AI recommendation in detected language
+        speakAIResponse(data.bilingualSummary?.voiceText, langToSend);
+      }
+    } catch (err) {
+      console.error('Voice analysis failed:', err);
+      const respData = err.response?.data;
+      setError(
+        respData?.message || 'Failed to analyze symptoms. Please check backend connection.'
+      );
+      setErrorDetails(respData);
+      // If acute emergency triage was returned during error, show emergency guidance!
+      if (respData?.emergencyTriage) {
+        setResult({
+          isEmergency: true,
+          emergencyNotice: respData.emergencyTriage.emergencyNotice,
+          immediateAction: respData.emergencyTriage.immediateAction,
+          emergencyContacts: respData.emergencyTriage.emergencyContacts,
+          riskLevel: 'EMERGENCY',
+          prediction: 'Emergency Symptoms Detected',
+          bilingualSummary: {
+            title: 'EMERGENCY TRIAGE WARNING',
+            voiceText: respData.emergencyTriage.immediateAction
+          },
+          recommendedSpecialization: 'Emergency Medicine',
+          aiAnalysis: {
+            summary: 'Life-threatening symptom detected during preliminary triage.',
+            clinicalGuidance: respData.emergencyTriage.immediateAction,
+            disclaimer: respData.emergencyTriage.disclaimer
+          },
+          detectedSymptoms: respData.emergencyTriage.redFlags?.map(r => r.matchedPattern) || []
+        });
+      }
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  // Text-to-Speech (AI Voice Playback with Language Matching)
+  const speakAIResponse = (text, lang) => {
+    if (!window.speechSynthesis || !text) return;
+    window.speechSynthesis.cancel();
+
+    const isHindi = lang === 'hi' || /[\u0900-\u097F]/.test(text);
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = isHindi ? 'hi-IN' : 'en-US';
+    utterance.rate = 0.95;
+    utterance.pitch = 1.0;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const stopSpeaking = () => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+  };
+
+  // Doctor Booking Handlers
+  const handleOpenBooking = (doctor) => {
+    setSelectedDoctor(doctor);
+    setAppointmentDate(getTomorrowDate());
+    setAppointmentTime(doctor.availableSlots?.[0] || '10:00 AM');
+    setReason(`Voice AI Consultation for ${result?.riskLevel || 'clinical'} risk assessment (${result?.prediction || 'Symptom Triage'}).`);
+    setBookingSuccess(null);
+    setBookingError('');
+  };
+
+  const handleConfirmBooking = async (e) => {
+    e.preventDefault();
+    setBookingLoading(true);
+    setBookingError('');
+
+    if (!isAuthenticated) {
+      setBookingError('Please log in with your patient account to confirm your appointment.');
+      setBookingLoading(false);
+      return;
+    }
+
+    try {
+      const cleanPredId =
+        result?.savedRecord?._id && !String(result.savedRecord._id).startsWith('guest_')
+          ? result.savedRecord._id
+          : null;
+
+      const payload = {
+        doctorId: selectedDoctor._id,
+        predictionId: cleanPredId,
+        appointmentDate,
+        appointmentTime,
+        reason
+      };
+      const res = await appointmentService.bookAppointment(payload);
+      if (res.success) {
+        setBookingSuccess(res.data);
+      }
+    } catch (err) {
+      setBookingError(err.response?.data?.message || 'Failed to book appointment. Please check availability.');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  return (
+    <div className="container" style={{ maxWidth: '960px', padding: '3rem 1rem' }}>
+      {/* Header Banner */}
+      <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          padding: '0.4rem 1rem',
+          borderRadius: 'var(--radius-full)',
+          background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
+          color: '#1e40af',
+          fontWeight: 700,
+          fontSize: '0.85rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          marginBottom: '1rem',
+          boxShadow: '0 2px 8px rgba(37, 99, 235, 0.15)'
+        }}>
+          <Sparkles size={16} color="var(--primary)" />
+          <span>Bilingual AI Clinical Voice Assistant (Hindi & English)</span>
+        </div>
+
+        <h1 style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
+          Describe Your Symptoms with AI Voice
+        </h1>
+      </div>
+
+      {/* Primary Voice Interaction Card */}
+      <div className="card" style={{
+        padding: '2.5rem',
+        textAlign: 'center',
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+        position: 'relative',
+        marginBottom: '2rem'
+      }}>
+        {/* Animated Microphone Button */}
+        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1.5rem' }}>
+          {isListening && (
+            <div style={{
+              position: 'absolute',
+              top: '-12px',
+              left: '-12px',
+              right: '-12px',
+              bottom: '-12px',
+              borderRadius: '50%',
+              background: 'rgba(239, 68, 68, 0.25)',
+              animation: 'pulse 1.5s infinite ease-out'
+            }} />
+          )}
+
+          <button
+            type="button"
+            onClick={toggleListening}
+            style={{
+              width: '90px',
+              height: '90px',
+              borderRadius: '50%',
+              backgroundColor: isListening ? '#ef4444' : 'var(--primary)',
+              color: 'white',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: isListening
+                ? '0 0 0 10px rgba(239, 68, 68, 0.2), 0 8px 25px rgba(239, 68, 68, 0.4)'
+                : '0 8px 25px rgba(37, 99, 235, 0.35)',
+              transition: 'all 0.25s ease'
+            }}
+          >
+            {isListening ? <MicOff size={42} /> : <Mic size={42} />}
+          </button>
+        </div>
+
+        <h3 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '1.5rem' }}>
+          {isListening ? '🔴 AI is Listening... Speak Now' : 'Click the Microphone to Speak'}
+        </h3>
+
+        {/* Geolocation & 50 km Search Radius Bar */}
+        <div style={{
+          maxWidth: '680px',
+          margin: '0 auto 1.25rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          background: '#f8fafc',
+          padding: '0.65rem 1rem',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid #e2e8f0',
+          fontSize: '0.85rem'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: '1 1 auto' }}>
+            <button
+              type="button"
+              onClick={detectUserLocation}
+              disabled={locating}
+              className="btn btn-secondary btn-sm"
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            >
+              📍 {locating ? 'Locating...' : (userLat ? 'GPS Location Active' : 'Use GPS Location (50 km)')}
+            </button>
+            <span style={{ color: userLat ? '#15803d' : 'var(--text-muted)', fontWeight: userLat ? 600 : 400 }}>
+              {locationStatus || 'Filter doctors strictly within 50 km'}
+            </span>
+          </div>
+
+          <input
+            type="text"
+            className="form-control"
+            placeholder="City / Area (e.g. Ghaziabad)"
+            title="Auto-detected via GPS, or type your city manually"
+            style={{ maxWidth: '240px', padding: '0.35rem 0.65rem', fontSize: '0.82rem' }}
+            value={locationName}
+            onChange={(e) => setLocationName(e.target.value)}
+          />
+        </div>
+
+        {/* Live Speech Transcript Box */}
+        <div style={{
+          background: 'white',
+          border: '2px solid #e2e8f0',
+          borderRadius: 'var(--radius-md)',
+          padding: '1.25rem',
+          maxWidth: '680px',
+          margin: '0 auto 1.5rem',
+          textAlign: 'left'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <label style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', margin: 0 }}>
+              Speech Transcript / Symptoms Input:
+            </label>
+            {transcript.trim() && (
+              <span style={{
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                color: detectedLanguage === 'hi' ? '#b45309' : '#0369a1',
+                background: detectedLanguage === 'hi' ? '#fef3c7' : '#e0f2fe',
+                padding: '0.15rem 0.6rem',
+                borderRadius: '999px',
+                border: '1px solid #cbd5e1'
+              }}>
+                {detectedLanguage === 'hi' ? '🇮🇳 Hindi Detected' : '🇬🇧 English Detected'}
+              </span>
+            )}
+          </div>
+          <textarea
+            className="form-control"
+            rows="3"
+            placeholder="Your spoken words in Hindi or English appear here in real time, or type here directly..."
+            value={transcript}
+            onChange={(e) => {
+              setTranscript(e.target.value);
+              setDetectedLanguage(detectLanguage(e.target.value));
+            }}
+          />
+        </div>
+
+        {/* Action Button */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => handleAnalyze(transcript)}
+            className="btn btn-primary btn-lg"
+            disabled={analyzing || !transcript.trim()}
+          >
+            {analyzing ? 'AI Analyzing Speech...' : (
+              <>
+                <Sparkles size={18} /> Analyze Symptoms & Predict
+              </>
+            )}
+          </button>
+
+          {isSpeaking && (
+            <button
+              type="button"
+              onClick={stopSpeaking}
+              className="btn btn-secondary btn-lg"
+              style={{ color: '#dc2626' }}
+            >
+              <VolumeX size={18} /> Stop Audio
+            </button>
+          )}
+        </div>
+
+        {error && (
+          <div style={{
+            background: errorDetails?.code === 'AI_PROVIDER_UNCONFIGURED' ? '#eff6ff' : 'var(--danger-bg)',
+            color: errorDetails?.code === 'AI_PROVIDER_UNCONFIGURED' ? '#1e40af' : 'var(--danger)',
+            padding: '1.25rem',
+            borderRadius: 'var(--radius-md)',
+            marginTop: '1.5rem',
+            fontSize: '0.92rem',
+            border: errorDetails?.code === 'AI_PROVIDER_UNCONFIGURED' ? '1px solid #bfdbfe' : '1px solid #fecaca',
+            textAlign: 'left',
+            maxWidth: '680px',
+            margin: '1.5rem auto 0'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+              <AlertTriangle size={20} />
+              <span>{errorDetails?.code === 'AI_PROVIDER_UNCONFIGURED' ? 'Real AI Provider Configuration Required' : 'Service Notice'}</span>
+            </div>
+            <p style={{ margin: '0.25rem 0 0.5rem' }}>{error}</p>
+            {errorDetails?.hint && (
+              <div style={{
+                background: 'white',
+                padding: '0.5rem 0.75rem',
+                borderRadius: '6px',
+                fontFamily: 'monospace',
+                fontSize: '0.85rem',
+                color: '#334155'
+              }}>
+                💡 {errorDetails.hint}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 1-Click Presentation Demo Chips */}
+        <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', display: 'block', marginBottom: '0.75rem' }}>
+            💡 Test Prompts for Clinical Triage & Evaluation:
+          </span>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {UNIFIED_VOICE_PROMPTS.map((sample, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setTranscript(sample.text);
+                  setDetectedLanguage(sample.lang);
+                  handleAnalyze(sample.text, sample.lang);
+                }}
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '0.82rem' }}
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Prediction & Specialist Recommendation Results */}
+      {result && (
+        <div>
+          {/* Emergency Warning Banner if detected */}
+          {result.isEmergency && (
+            <div style={{
+              backgroundColor: '#dc2626',
+              color: 'white',
+              padding: '1.5rem',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '1.5rem',
+              boxShadow: '0 4px 15px rgba(220, 38, 38, 0.4)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                <ShieldAlert size={28} />
+                <h3 style={{ margin: 0, color: 'white', fontSize: '1.3rem' }}>
+                  🚨 {result.emergencyNotice || 'CRITICAL MEDICAL EMERGENCY WARNING'}
+                </h3>
+              </div>
+              <p style={{ margin: '0.5rem 0 0.75rem', fontSize: '1rem', fontWeight: 600 }}>
+                {result.immediateAction || 'Life-threatening symptom indicators detected. Do not delay emergency medical care.'}
+              </p>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
+                <a href="tel:112" className="btn" style={{ background: 'white', color: '#dc2626', fontWeight: 800, textDecoration: 'none' }}>
+                  📞 Call 112 (National Emergency)
+                </a>
+                <a href="tel:108" className="btn" style={{ background: '#fef08a', color: '#854d0e', fontWeight: 800, textDecoration: 'none' }}>
+                  🚑 Call 108 (Ambulance)
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* Result Card */}
+          <div className="card" style={{
+            padding: '2.5rem',
+            marginBottom: '2rem',
+            backgroundColor:
+              result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? '#fef2f2' : result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM' ? '#fffbeb' : '#ecfdf5',
+            borderColor:
+              result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? '#fca5a5' : result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM' ? '#fde68a' : '#a7f3d0'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div>
+                <span className={`badge ${
+                  result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? 'badge-high' : result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM' ? 'badge-medium' : 'badge-low'
+                }`}>
+                  {result.riskLevel} CLINICAL TRIAGE TIER
+                </span>
+                <h2 style={{ fontSize: '2rem', marginTop: '0.4rem', color: result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? '#991b1b' : '#065f46' }}>
+                  {result.bilingualSummary?.title || `${result.riskLevel} Risk`}
+                </h2>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <button
+                  type="button"
+                  onClick={() => speakAIResponse(result.bilingualSummary?.voiceText)}
+                  className="btn btn-secondary btn-sm"
+                  title="Listen to AI voice advice"
+                >
+                  <Volume2 size={16} /> {isSpeaking ? 'Speaking...' : 'Play Voice'}
+                </button>
+              </div>
+            </div>
+
+            {/* Spoken Advice Output */}
+            <div style={{
+              background: 'white',
+              padding: '1.25rem',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-color)',
+              marginBottom: '1.5rem'
+            }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                AI Voice Clinical Advice:
+              </span>
+              <p style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '0.35rem', lineHeight: 1.5 }}>
+                {result.bilingualSummary?.voiceText || result.prediction}
+              </p>
+            </div>
+
+            {/* Clinical Educational Guidance */}
+            {result.aiAnalysis?.clinicalGuidance && (
+              <div style={{
+                background: '#f8fafc',
+                padding: '1.25rem',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid #e2e8f0',
+                marginBottom: '1.5rem'
+              }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--primary)', display: 'block', marginBottom: '0.35rem' }}>
+                  Safe Educational Guidance & Consultation Advice:
+                </span>
+                <p style={{ fontSize: '0.95rem', color: 'var(--text-main)', lineHeight: 1.6 }}>
+                  {result.aiAnalysis.clinicalGuidance}
+                </p>
+              </div>
+            )}
+
+            {/* Warning Signs to Monitor */}
+            {result.aiAnalysis?.warningSignsToMonitor?.length > 0 && (
+              <div style={{
+                background: '#fffbeb',
+                padding: '1.25rem',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid #fde68a',
+                marginBottom: '1.5rem'
+              }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: '#92400e', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                  <AlertTriangle size={15} /> Warning Signs Requiring Prompt Medical Attention:
+                </span>
+                <ul style={{ margin: 0, paddingLeft: '1.25rem', color: '#78350f', fontSize: '0.9rem' }}>
+                  {result.aiAnalysis.warningSignsToMonitor.map((sign, idx) => (
+                    <li key={idx} style={{ marginBottom: '0.25rem' }}>{sign}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Potential Concern Areas */}
+            <div style={{ marginBottom: '1.5rem' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem' }}>
+                Observed Symptom Focus Areas:
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                {result.detectedSymptoms?.length > 0 ? (
+                  result.detectedSymptoms.map((sym, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        padding: '0.35rem 0.85rem',
+                        borderRadius: '999px',
+                        background: '#dbeafe',
+                        color: '#1e40af',
+                        fontWeight: 700,
+                        fontSize: '0.85rem',
+                        border: '1px solid #bfdbfe',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem'
+                      }}
+                    >
+                      <CheckCircle2 size={14} /> {String(sym).replace(/_/g, ' ').toUpperCase()}
+                    </span>
+                  ))
+                ) : (
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                    Baseline clinical inquiry recorded.
+                  </span>
+                )}
+              </div>
+            </div>
+
+
+          </div>
+
+          {/* Recommended Specialist Doctors Section (50 km Enforced) */}
+          <div style={{ marginBottom: '3rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div>
+                <h3 style={{ fontSize: '1.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Stethoscope size={24} color="var(--primary)" />
+                  Verified Specialists: {result.recommendedSpecialization}
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                  Showing verified specialists strictly within 50 km radius {userLat ? '(GPS filtered)' : ''}:
+                </p>
+              </div>
+              <Link to="/doctors" className="btn btn-secondary btn-sm">
+                View All Doctors
+              </Link>
+            </div>
+
+            {result.recommendedDoctors && result.recommendedDoctors.length > 0 ? (
+              <div className="grid-2">
+                {result.recommendedDoctors.map((doc) => (
+                  <DoctorCard
+                    key={doc._id}
+                    doctor={doc}
+                    onBookClick={handleOpenBooking}
+                    predictionId={result.savedRecord?._id}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>
+                  No verified {result.recommendedSpecialization} doctors found within 50,000 metres (50 km) of your current location.
+                </p>
+                <Link to="/doctors" className="btn btn-secondary btn-sm" style={{ marginTop: '1rem' }}>
+                  Browse All Available Clinics
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Booking Modal */}
+      {selectedDoctor && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 999,
+          padding: '1rem'
+        }}>
+          <div className="card" style={{ maxWidth: '520px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ fontSize: '1.25rem' }}>Book Consultation</h3>
+              <button onClick={() => setSelectedDoctor(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            {bookingSuccess ? (
+              <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
+                <CheckCircle2 size={54} color="var(--success)" style={{ margin: '0 auto 1rem' }} />
+                <h3>Appointment Confirmed!</h3>
+                <p style={{ color: 'var(--text-muted)', margin: '0.75rem 0 1.5rem' }}>
+                  Your appointment with <strong>{selectedDoctor.name}</strong> on{' '}
+                  <strong>{bookingSuccess.appointmentDate}</strong> at{' '}
+                  <strong>{bookingSuccess.appointmentTime}</strong> is booked.
+                </p>
+                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+                  <Link to="/appointments" className="btn btn-primary">
+                    View Appointments
+                  </Link>
+                  <button onClick={() => setSelectedDoctor(null)} className="btn btn-secondary">
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleConfirmBooking}>
+                <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem' }}>
+                  <div style={{ fontWeight: 700 }}>{selectedDoctor.name}</div>
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    {selectedDoctor.specialization} &bull; {selectedDoctor.hospital}
+                  </div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)', marginTop: '0.25rem' }}>
+                    Fee: ₹{selectedDoctor.consultationFee || 500}
+                  </div>
+                </div>
+
+                {!isAuthenticated && (
+                  <div style={{
+                    background: '#eff6ff',
+                    border: '1px solid #bfdbfe',
+                    padding: '0.85rem 1rem',
+                    borderRadius: 'var(--radius-md)',
+                    marginBottom: '1rem',
+                    fontSize: '0.88rem'
+                  }}>
+                    <div style={{ fontWeight: 700, color: '#1e40af', marginBottom: '0.25rem' }}>
+                      Patient Account Required for Booking
+                    </div>
+                    <p style={{ color: '#1e3a8a', margin: '0 0 0.6rem 0' }}>
+                      Please log in to confirm your appointment with {selectedDoctor.name}.
+                    </p>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <Link to="/login" className="btn btn-primary btn-sm" style={{ padding: '0.4rem 0.85rem', fontSize: '0.82rem' }}>
+                        Log In to Book
+                      </Link>
+                      <Link to="/register" className="btn btn-secondary btn-sm" style={{ padding: '0.4rem 0.85rem', fontSize: '0.82rem' }}>
+                        Register New Patient
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {bookingError && (
+                  <div style={{
+                    background: 'var(--danger-bg)',
+                    color: 'var(--danger)',
+                    padding: '0.75rem',
+                    borderRadius: 'var(--radius-md)',
+                    marginBottom: '1rem',
+                    fontSize: '0.88rem'
+                  }}>
+                    {bookingError}
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label className="form-label">Consultation Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    min={new Date().toISOString().split('T')[0]}
+                    value={appointmentDate}
+                    onChange={(e) => setAppointmentDate(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Available Time Slot</label>
+                  <select
+                    className="form-control"
+                    value={appointmentTime}
+                    onChange={(e) => setAppointmentTime(e.target.value)}
+                    required
+                  >
+                    {selectedDoctor.availableSlots?.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Reason</label>
+                  <textarea
+                    className="form-control"
+                    rows="3"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
+                  <button type="button" onClick={() => setSelectedDoctor(null)} className="btn btn-secondary">
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn btn-primary" disabled={bookingLoading}>
+                    {bookingLoading ? 'Confirming...' : 'Confirm Booking'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Animation Styles */}
+      <style>{`
+        @keyframes pulse {
+          0% { transform: scale(1); opacity: 0.8; }
+          100% { transform: scale(1.4); opacity: 0; }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default VoiceAssistant;

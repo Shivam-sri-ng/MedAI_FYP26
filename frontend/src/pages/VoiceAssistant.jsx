@@ -827,129 +827,301 @@ const VoiceAssistant = () => {
             </div>
           )}
 
-          {/* Result Card */}
-          <div className="card" style={{
-            padding: '2.5rem',
-            marginBottom: '2rem',
-            backgroundColor:
-              result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? '#fef2f2' : result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM' ? '#fffbeb' : '#ecfdf5',
-            borderColor:
-              result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? '#fca5a5' : result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM' ? '#fde68a' : '#a7f3d0'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
-              <div>
-                <span className={`badge ${
-                  result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? 'badge-high' : result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM' ? 'badge-medium' : 'badge-low'
-                }`}>
-                  {result.riskLevel} CLINICAL TRIAGE TIER
-                </span>
-                <h2 style={{ fontSize: '2rem', marginTop: '0.4rem', color: result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH' ? '#991b1b' : '#065f46' }}>
-                  {result.bilingualSummary?.title || `${result.riskLevel} Risk`}
-                </h2>
-              </div>
+          {/* Professional Aesthetic Result Card */}
+          {(() => {
+            const isHigh = result.riskLevel === 'EMERGENCY' || result.riskLevel === 'HIGH';
+            const isMedium = result.riskLevel === 'URGENT' || result.riskLevel === 'MEDIUM';
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <button
-                  type="button"
-                  onClick={() => speakAIResponse(result.bilingualSummary?.voiceText)}
-                  className="btn btn-secondary btn-sm"
-                  title="Listen to AI voice advice"
+            const theme = isHigh
+              ? {
+                  topBorder: '#ef4444',
+                  badgeBg: '#fef2f2',
+                  badgeText: '#dc2626',
+                  badgeBorder: '#fecaca',
+                  badgeDot: '#ef4444',
+                  titleColor: '#991b1b',
+                  accentColor: '#dc2626',
+                  shadow: '0 12px 35px -4px rgba(239, 68, 68, 0.12)'
+                }
+              : isMedium
+              ? {
+                  topBorder: '#f59e0b',
+                  badgeBg: '#fffbeb',
+                  badgeText: '#b45309',
+                  badgeBorder: '#fde68a',
+                  badgeDot: '#f59e0b',
+                  titleColor: '#92400e',
+                  accentColor: '#d97706',
+                  shadow: '0 12px 35px -4px rgba(245, 158, 11, 0.12)'
+                }
+              : {
+                  topBorder: '#10b981',
+                  badgeBg: '#f0fdf4',
+                  badgeText: '#15803d',
+                  badgeBorder: '#bbf7d0',
+                  badgeDot: '#16a34a',
+                  titleColor: '#065f46',
+                  accentColor: '#059669',
+                  shadow: '0 12px 35px -4px rgba(16, 185, 129, 0.10)'
+                };
+
+            const adviceText =
+              result.aiAnalysis?.clinicalGuidance ||
+              result.bilingualSummary?.voiceText ||
+              result.prediction;
+
+            return (
+              <div
+                className="card"
+                style={{
+                  padding: '2rem 2.25rem',
+                  marginBottom: '2rem',
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderTop: `4px solid ${theme.topBorder}`,
+                  borderRadius: '20px',
+                  boxShadow: `${theme.shadow}, 0 2px 10px rgba(15, 23, 42, 0.04)`
+                }}
+              >
+                {/* Header: Status Pill, Title & Play Voice Button */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '1rem',
+                    marginBottom: '1.5rem',
+                    paddingBottom: '1.25rem',
+                    borderBottom: '1px solid #f1f5f9'
+                  }}
                 >
-                  <Volume2 size={16} /> {isSpeaking ? 'Speaking...' : 'Play Voice'}
-                </button>
-              </div>
-            </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.25rem 0.75rem',
+                          borderRadius: '999px',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          letterSpacing: '0.04em',
+                          textTransform: 'uppercase',
+                          backgroundColor: theme.badgeBg,
+                          color: theme.badgeText,
+                          border: `1px solid ${theme.badgeBorder}`
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '7px',
+                            height: '7px',
+                            borderRadius: '50%',
+                            backgroundColor: theme.badgeDot
+                          }}
+                        />
+                        {result.riskLevel} Clinical Triage Tier
+                      </span>
+                    </div>
 
-            {/* Spoken Advice Output */}
-            <div style={{
-              background: 'white',
-              padding: '1.25rem',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-color)',
-              marginBottom: '1.5rem'
-            }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                AI Voice Clinical Advice:
-              </span>
-              <p style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '0.35rem', lineHeight: 1.5 }}>
-                {result.bilingualSummary?.voiceText || result.prediction}
-              </p>
-            </div>
-
-            {/* Clinical Educational Guidance */}
-            {result.aiAnalysis?.clinicalGuidance && (
-              <div style={{
-                background: '#f8fafc',
-                padding: '1.25rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid #e2e8f0',
-                marginBottom: '1.5rem'
-              }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--primary)', display: 'block', marginBottom: '0.35rem' }}>
-                  Safe Educational Guidance & Consultation Advice:
-                </span>
-                <p style={{ fontSize: '0.95rem', color: 'var(--text-main)', lineHeight: 1.6 }}>
-                  {result.aiAnalysis.clinicalGuidance}
-                </p>
-              </div>
-            )}
-
-            {/* Warning Signs to Monitor */}
-            {result.aiAnalysis?.warningSignsToMonitor?.length > 0 && (
-              <div style={{
-                background: '#fffbeb',
-                padding: '1.25rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid #fde68a',
-                marginBottom: '1.5rem'
-              }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: '#92400e', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
-                  <AlertTriangle size={15} /> Warning Signs Requiring Prompt Medical Attention:
-                </span>
-                <ul style={{ margin: 0, paddingLeft: '1.25rem', color: '#78350f', fontSize: '0.9rem' }}>
-                  {result.aiAnalysis.warningSignsToMonitor.map((sign, idx) => (
-                    <li key={idx} style={{ marginBottom: '0.25rem' }}>{sign}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Potential Concern Areas */}
-            <div style={{ marginBottom: '1.5rem' }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem' }}>
-                Observed Symptom Focus Areas:
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {result.detectedSymptoms?.length > 0 ? (
-                  result.detectedSymptoms.map((sym, idx) => (
-                    <span
-                      key={idx}
+                    <h2
                       style={{
-                        padding: '0.35rem 0.85rem',
-                        borderRadius: '999px',
-                        background: '#dbeafe',
-                        color: '#1e40af',
-                        fontWeight: 700,
-                        fontSize: '0.85rem',
-                        border: '1px solid #bfdbfe',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem'
+                        fontSize: '1.75rem',
+                        fontWeight: 800,
+                        color: '#0f172a',
+                        letterSpacing: '-0.02em',
+                        margin: 0
                       }}
                     >
-                      <CheckCircle2 size={14} /> {String(sym).replace(/_/g, ' ').toUpperCase()}
+                      {result.bilingualSummary?.title || `AI Health Evaluation: ${result.riskLevel} Tier`}
+                    </h2>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => speakAIResponse(result.bilingualSummary?.voiceText || adviceText)}
+                    title="Listen to AI clinical voice advice"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.5rem 1.1rem',
+                      borderRadius: '999px',
+                      border: '1.5px solid #e2e8f0',
+                      background: isSpeaking ? '#eff6ff' : '#ffffff',
+                      color: isSpeaking ? 'var(--primary)' : '#1e293b',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04)',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <Volume2 size={16} color="var(--primary)" />
+                    {isSpeaking ? 'Speaking...' : 'Play Voice'}
+                  </button>
+                </div>
+
+                {/* Unified Hero Clinical Guidance & Specialist Advice */}
+                <div
+                  style={{
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderLeft: '4px solid var(--primary)',
+                    borderRadius: '14px',
+                    padding: '1.25rem 1.4rem',
+                    marginBottom: '1.5rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.45rem' }}>
+                    <Stethoscope size={17} color="var(--primary)" />
+                    <span
+                      style={{
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                        color: '#0284c7'
+                      }}
+                    >
+                      Clinical Guidance & Medical Advice
                     </span>
-                  ))
-                ) : (
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                    Baseline clinical inquiry recorded.
-                  </span>
-                )}
+                  </div>
+
+                  <p
+                    style={{
+                      fontSize: '1.02rem',
+                      fontWeight: 500,
+                      color: '#1e293b',
+                      lineHeight: 1.6,
+                      margin: 0
+                    }}
+                  >
+                    {adviceText}
+                  </p>
+                </div>
+
+                {/* 2-Column Responsive Grid: Observed Symptoms & Clinical Watch-List */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                    gap: '1rem'
+                  }}
+                >
+                  {/* Column 1: Observed Symptoms */}
+                  <div
+                    style={{
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '14px',
+                      padding: '1.15rem 1.25rem',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.75rem' }}>
+                      <Activity size={16} color="var(--primary)" />
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
+                          color: '#475569'
+                        }}
+                      >
+                        Observed Symptoms
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {result.detectedSymptoms && result.detectedSymptoms.length > 0 ? (
+                        result.detectedSymptoms.map((sym, idx) => (
+                          <span
+                            key={idx}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              padding: '0.3rem 0.75rem',
+                              borderRadius: '999px',
+                              backgroundColor: '#f0f9ff',
+                              color: '#0369a1',
+                              fontWeight: 700,
+                              fontSize: '0.8rem',
+                              border: '1px solid #bae6fd'
+                            }}
+                          >
+                            <CheckCircle2 size={13} color="#0284c7" />
+                            {String(sym).replace(/_/g, ' ').toUpperCase()}
+                          </span>
+                        ))
+                      ) : (
+                        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>
+                          Baseline clinical observation recorded.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Column 2: Clinical Watch-List */}
+                  <div
+                    style={{
+                      background: '#fffbeb',
+                      border: '1px solid #fef3c7',
+                      borderRadius: '14px',
+                      padding: '1.15rem 1.25rem',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.75rem' }}>
+                      <AlertTriangle size={16} color="#d97706" />
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
+                          color: '#92400e'
+                        }}
+                      >
+                        Warning Signs to Monitor
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      {result.aiAnalysis?.warningSignsToMonitor && result.aiAnalysis.warningSignsToMonitor.length > 0 ? (
+                        result.aiAnalysis.warningSignsToMonitor.map((sign, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.45rem',
+                              color: '#78350f',
+                              fontSize: '0.85rem',
+                              lineHeight: 1.4
+                            }}
+                          >
+                            <span style={{ color: '#f59e0b', fontSize: '0.9rem' }}>•</span>
+                            <span>{sign}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ color: '#92400e', fontSize: '0.85rem' }}>
+                          No critical immediate red flags identified.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-
-
-          </div>
+            );
+          })()}
 
           {/* Recommended Specialist Doctors Section (50 km Enforced) */}
           <div style={{ marginBottom: '3rem' }}>

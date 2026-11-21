@@ -239,37 +239,6 @@ const Home = () => {
         <div className="container hero-grid">
           {/* Left Column: Hero Copy & Actions */}
           <div>
-            {/* Live Clinical Network Badge */}
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.6rem',
-                padding: '0.4rem 1rem',
-                background: 'rgba(37, 99, 235, 0.08)',
-                color: '#1d4ed8',
-                borderRadius: '999px',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                letterSpacing: '0.02em',
-                border: '1px solid rgba(191, 219, 254, 0.9)',
-                boxShadow: '0 2px 8px rgba(37, 99, 235, 0.06)',
-                marginBottom: '1.25rem'
-              }}
-            >
-              <span
-                style={{
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  backgroundColor: '#10b981',
-                  boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.25)',
-                  display: 'inline-block'
-                }}
-              />
-              Verified Clinical Network &bull; Ghaziabad, Noida &amp; 75 UP Districts
-            </div>
-
             <h1
               className="hero-title"
               style={{
@@ -669,12 +638,9 @@ const Home = () => {
                     }}
                   />
                   <div>
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: '#0f172a', letterSpacing: '-0.01em' }}>
+                    <h4 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: '#0f172a', letterSpacing: '-0.01em' }}>
                       Clinical AI Decision Support
                     </h4>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      Objective Risk Stratification &bull; Real-time Specialist Referral
-                    </span>
                   </div>
                 </div>
 

@@ -15,6 +15,10 @@ import {
   CheckCircle2,
   Sparkles,
   ArrowRight,
+  ArrowUp,
+  Crosshair,
+  MapPin,
+  Loader2,
   ShieldAlert,
   Send,
   Calendar,
@@ -501,112 +505,244 @@ const VoiceAssistant = () => {
           {isListening ? '🔴 AI is Listening... Speak Now' : 'Click the Microphone to Speak'}
         </h3>
 
-        {/* Geolocation & 50 km Search Radius Bar */}
-        <div style={{
-          maxWidth: '680px',
-          margin: '0 auto 1.25rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          background: '#f8fafc',
-          padding: '0.65rem 1rem',
-          borderRadius: 'var(--radius-md)',
-          border: '1px solid #e2e8f0',
-          fontSize: '0.85rem'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: '1 1 auto' }}>
-            <button
-              type="button"
-              onClick={detectUserLocation}
-              disabled={locating}
-              className="btn btn-secondary btn-sm"
-              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+        {/* Aesthetic Modern Location Bar: Single Unified Capsule */}
+        <div
+          style={{
+            maxWidth: '680px',
+            margin: '0 auto 1.25rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            background: '#ffffff',
+            padding: '0.5rem 0.95rem',
+            borderRadius: '999px',
+            border: '1.5px solid #e2e8f0',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+            fontSize: '0.85rem'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                color: userLat ? '#15803d' : '#0369a1',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                whiteSpace: 'nowrap',
+                backgroundColor: userLat ? '#f0fdf4' : '#f0f9ff',
+                padding: '0.2rem 0.6rem',
+                borderRadius: '999px',
+                border: userLat ? '1px solid #bbf7d0' : '1px solid #bae6fd'
+              }}
             >
-              📍 {locating ? 'Locating...' : (userLat ? 'GPS Location Active' : 'Use GPS Location (50 km)')}
-            </button>
-            <span style={{ color: userLat ? '#15803d' : 'var(--text-muted)', fontWeight: userLat ? 600 : 400 }}>
-              {locationStatus || 'Filter doctors strictly within 50 km'}
+              <MapPin size={13} color={userLat ? '#16a34a' : '#0284c7'} />
+              {userLat ? 'GPS Active' : 'Location'}
             </span>
+
+            <input
+              type="text"
+              placeholder="City in Uttar Pradesh (e.g. Ghaziabad, Lucknow, Kanpur...)"
+              title="Auto-detected via GPS, or type any UP city"
+              style={{
+                border: 'none',
+                background: 'transparent',
+                outline: 'none',
+                color: '#1e293b',
+                fontWeight: 600,
+                fontSize: '0.86rem',
+                width: '100%',
+                padding: '0'
+              }}
+              value={locationName}
+              onChange={(e) => setLocationName(e.target.value)}
+            />
           </div>
 
-          <input
-            type="text"
-            className="form-control"
-            placeholder="City / Area (e.g. Ghaziabad)"
-            title="Auto-detected via GPS, or type your city manually"
-            style={{ maxWidth: '240px', padding: '0.35rem 0.65rem', fontSize: '0.82rem' }}
-            value={locationName}
-            onChange={(e) => setLocationName(e.target.value)}
-          />
+          <button
+            type="button"
+            onClick={detectUserLocation}
+            disabled={locating}
+            title="Auto-detect current GPS location"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              padding: '0.32rem 0.75rem',
+              borderRadius: '999px',
+              border: '1px solid #cbd5e1',
+              background: '#f8fafc',
+              color: '#334155',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: locating ? 'wait' : 'pointer',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <Crosshair size={13} color="var(--primary)" />
+            {locating ? 'Locating...' : 'Auto Detect'}
+          </button>
         </div>
 
-        {/* Live Speech Transcript Box */}
-        <div style={{
-          background: 'white',
-          border: '2px solid #e2e8f0',
-          borderRadius: 'var(--radius-md)',
-          padding: '1.25rem',
-          maxWidth: '680px',
-          margin: '0 auto 1.5rem',
-          textAlign: 'left'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <label style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', margin: 0 }}>
-              Speech Transcript / Symptoms Input:
-            </label>
-            {transcript.trim() && (
-              <span style={{
-                fontSize: '0.75rem',
+        {/* Aesthetic Modern AI Prompt Box with Embedded Arrow Send Button */}
+        <div
+          style={{
+            maxWidth: '680px',
+            margin: '0 auto 1rem',
+            background: '#ffffff',
+            borderRadius: '22px',
+            border: '1.5px solid #e2e8f0',
+            boxShadow: '0 8px 30px -4px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
+            padding: '1.15rem 1.35rem 0.9rem',
+            textAlign: 'left',
+            display: 'flex',
+            flexDirection: 'column',
+            transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+            position: 'relative'
+          }}
+        >
+          {/* Top Label & Language Tag */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+            <span
+              style={{
+                fontSize: '0.72rem',
                 fontWeight: 700,
-                color: detectedLanguage === 'hi' ? '#b45309' : '#0369a1',
-                background: detectedLanguage === 'hi' ? '#fef3c7' : '#e0f2fe',
-                padding: '0.15rem 0.6rem',
-                borderRadius: '999px',
-                border: '1px solid #cbd5e1'
-              }}>
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                color: '#64748b'
+              }}
+            >
+              Symptoms Transcript / Voice Input
+            </span>
+            {transcript.trim() && (
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: detectedLanguage === 'hi' ? '#92400e' : '#0369a1',
+                  background: detectedLanguage === 'hi' ? '#fef3c7' : '#e0f2fe',
+                  padding: '0.15rem 0.55rem',
+                  borderRadius: '999px',
+                  border: detectedLanguage === 'hi' ? '1px solid #fde68a' : '1px solid #bae6fd'
+                }}
+              >
                 {detectedLanguage === 'hi' ? '🇮🇳 Hindi Detected' : '🇬🇧 English Detected'}
               </span>
             )}
           </div>
+
+          {/* Seamless Borderless Textarea */}
           <textarea
-            className="form-control"
             rows="3"
-            placeholder="Your spoken words in Hindi or English appear here in real time, or type here directly..."
+            placeholder="Describe your symptoms in Hindi or English (e.g. 'mujhe 2 din se tej bukhar hai')... Press Enter ↵ to analyze"
             value={transcript}
             onChange={(e) => {
               setTranscript(e.target.value);
               setDetectedLanguage(detectLanguage(e.target.value));
             }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!analyzing && transcript.trim()) {
+                  handleAnalyze(transcript);
+                }
+              }
+            }}
+            style={{
+              width: '100%',
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              fontSize: '1.02rem',
+              color: '#0f172a',
+              lineHeight: 1.55,
+              resize: 'none',
+              fontFamily: 'inherit',
+              padding: '0.2rem 0'
+            }}
           />
-        </div>
 
-        {/* Action Button */}
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => handleAnalyze(transcript)}
-            className="btn btn-primary btn-lg"
-            disabled={analyzing || !transcript.trim()}
+          {/* Bottom Bar: Keyboard Hint & Aesthetic Arrow Submit Button */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: '0.75rem',
+              borderTop: '1px solid #f1f5f9',
+              marginTop: '0.35rem',
+              gap: '0.75rem',
+              flexWrap: 'wrap'
+            }}
           >
-            {analyzing ? 'AI Analyzing Speech...' : (
-              <>
-                <Sparkles size={18} /> Analyze Symptoms & Predict
-              </>
-            )}
-          </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#94a3b8', fontSize: '0.75rem' }}>
+              <span>Press <kbd style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.12rem 0.4rem', fontSize: '0.72rem', fontWeight: 700, color: '#334155' }}>Enter ↵</kbd> to analyze</span>
+              <span>•</span>
+              <span><kbd style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.12rem 0.4rem', fontSize: '0.72rem', fontWeight: 700, color: '#334155' }}>Shift + Enter</kbd> new line</span>
+            </div>
 
-          {isSpeaking && (
-            <button
-              type="button"
-              onClick={stopSpeaking}
-              className="btn btn-secondary btn-lg"
-              style={{ color: '#dc2626' }}
-            >
-              <VolumeX size={18} /> Stop Audio
-            </button>
-          )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto' }}>
+              {isSpeaking && (
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  title="Stop Audio"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    padding: '0.35rem 0.75rem',
+                    borderRadius: '999px',
+                    border: '1px solid #fecaca',
+                    background: '#fef2f2',
+                    color: '#dc2626',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <VolumeX size={14} /> Stop Audio
+                </button>
+              )}
+
+              {/* Arrow Symbol Submit Button */}
+              <button
+                type="button"
+                onClick={() => handleAnalyze(transcript)}
+                disabled={analyzing || !transcript.trim()}
+                title="Send / Analyze Symptoms (Enter)"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '14px',
+                  border: 'none',
+                  cursor: analyzing || !transcript.trim() ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: analyzing || !transcript.trim()
+                    ? '#e2e8f0'
+                    : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  color: analyzing || !transcript.trim() ? '#94a3b8' : '#ffffff',
+                  boxShadow: analyzing || !transcript.trim()
+                    ? 'none'
+                    : '0 4px 14px rgba(37, 99, 235, 0.35)',
+                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transform: analyzing || !transcript.trim() ? 'scale(1)' : 'scale(1)'
+                }}
+              >
+                {analyzing ? (
+                  <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
+                ) : (
+                  <ArrowUp size={21} strokeWidth={2.7} />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
 
         {error && (
@@ -1017,6 +1153,10 @@ const VoiceAssistant = () => {
         @keyframes pulse {
           0% { transform: scale(1); opacity: 0.8; }
           100% { transform: scale(1.4); opacity: 0; }
+        }
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
         }
       `}</style>
     </div>

@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ArrowLeft
 } from 'lucide-react';
+import { getDoctorImage } from '../utils/doctorImages';
 
 const getTomorrowDate = () => {
   const d = new Date();
@@ -100,16 +101,49 @@ const DoctorDetails = () => {
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
             <div style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '50%',
-              backgroundColor: '#eff6ff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--primary)'
+              position: 'relative',
+              width: '74px',
+              height: '74px',
+              flexShrink: 0
             }}>
-              <Stethoscope size={32} />
+              <img
+                src={getDoctorImage(doctor)}
+                alt={doctor.name}
+                style={{
+                  width: '74px',
+                  height: '74px',
+                  borderRadius: '20px',
+                  objectFit: 'cover',
+                  border: '3px solid #ffffff',
+                  boxShadow: '0 6px 16px rgba(15, 23, 42, 0.12)'
+                }}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/images/doctors/hero_doctor.jpg';
+                }}
+              />
+              {doctor.isVerified && (
+                <div
+                  title="State Medical Council Verified"
+                  style={{
+                    position: 'absolute',
+                    bottom: '-4px',
+                    right: '-4px',
+                    backgroundColor: '#10b981',
+                    color: '#ffffff',
+                    borderRadius: '50%',
+                    width: '22px',
+                    height: '22px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '2px solid #ffffff',
+                    boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
+                  }}
+                >
+                  <CheckCircle2 size={13} strokeWidth={3} />
+                </div>
+              )}
             </div>
             <div>
               <h2 style={{ fontSize: '1.5rem' }}>{doctor.name}</h2>

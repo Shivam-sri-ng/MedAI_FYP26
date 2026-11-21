@@ -5,6 +5,7 @@ import DoctorCard from '../components/DoctorCard';
 import Loading from '../components/Loading';
 import { Stethoscope, Search, Filter, Calendar, X, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getDoctorImage } from '../utils/doctorImages';
 
 const Doctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -209,13 +210,24 @@ const Doctors = () => {
               </div>
             ) : (
               <form onSubmit={handleConfirmBooking}>
-                <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem' }}>
-                  <div style={{ fontWeight: 700 }}>{selectedDoctor.name}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    {selectedDoctor.specialization} &bull; {selectedDoctor.hospital}
-                  </div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)', marginTop: '0.25rem' }}>
-                    Consultation Fee: ₹{selectedDoctor.consultationFee || 500}
+                <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <img
+                    src={getDoctorImage(selectedDoctor)}
+                    alt={selectedDoctor.name}
+                    style={{ width: '56px', height: '56px', borderRadius: '14px', objectFit: 'cover', border: '2px solid #e2e8f0', flexShrink: 0 }}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/images/doctors/hero_doctor.jpg';
+                    }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 800, color: '#0f172a' }}>{selectedDoctor.name}</div>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                      {selectedDoctor.specialization} &bull; {selectedDoctor.hospital}
+                    </div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)', marginTop: '0.2rem' }}>
+                      Consultation Fee: ₹{selectedDoctor.consultationFee || 500}
+                    </div>
                   </div>
                 </div>
 

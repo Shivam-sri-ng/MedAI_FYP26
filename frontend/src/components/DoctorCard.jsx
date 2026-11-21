@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Navigation
 } from 'lucide-react';
+import { getDoctorImage } from '../utils/doctorImages';
 
 const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
   const getSpecializationColor = (spec) => {
@@ -142,19 +143,50 @@ const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
 
         <div
           style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '50%',
-            backgroundColor: '#eff6ff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--primary)',
-            flexShrink: 0,
-            border: '1px solid #dbeafe'
+            position: 'relative',
+            width: '56px',
+            height: '56px',
+            flexShrink: 0
           }}
         >
-          <Stethoscope size={22} />
+          <img
+            src={getDoctorImage(doctor)}
+            alt={doctor.name}
+            style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '16px',
+              objectFit: 'cover',
+              border: '2px solid #f8fafc',
+              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)'
+            }}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = '/images/doctors/hero_doctor.jpg';
+            }}
+          />
+          {doctor.isVerified && (
+            <div
+              title="State Medical Council Verified"
+              style={{
+                position: 'absolute',
+                bottom: '-3px',
+                right: '-3px',
+                backgroundColor: '#10b981',
+                color: '#ffffff',
+                borderRadius: '50%',
+                width: '18px',
+                height: '18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '2px solid #ffffff',
+                boxShadow: '0 2px 5px rgba(0,0,0,0.18)'
+              }}
+            >
+              <CheckCircle2 size={11} strokeWidth={3} />
+            </div>
+          )}
         </div>
       </div>
 

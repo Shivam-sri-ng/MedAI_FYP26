@@ -33,19 +33,17 @@ const Footer = () => {
           {/* Col 1: Brand & Emergency */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1rem' }}>
-              <div style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.35)'
-              }}>
-                <Activity size={22} />
-              </div>
+              <img
+                src="/images/medai_logo.svg"
+                alt="MedAI Logo"
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  boxShadow: '0 4px 10px rgba(37, 99, 235, 0.35)',
+                  flexShrink: 0
+                }}
+              />
               <div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
                   MedAI Predict

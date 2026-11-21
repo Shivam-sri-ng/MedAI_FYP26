@@ -39,9 +39,17 @@ const Navbar = () => {
       <div className="navbar-inner">
         {/* Brand */}
         <Link to="/" className="brand-logo" title="AI Based Disease Prediction and Doctor Recommendation System">
-          <div className="brand-icon">
-            <Activity size={22} />
-          </div>
+          <img
+            src="/images/medai_logo.svg"
+            alt="MedAI Logo"
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)',
+              flexShrink: 0
+            }}
+          />
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <span style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#1e3a8a', lineHeight: 1.2 }}>
               MedAI Predict

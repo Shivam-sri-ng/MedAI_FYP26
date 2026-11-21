@@ -656,28 +656,23 @@ const Home = () => {
 
               {/* Clinical AI Decision Support Content */}
               <div style={{ padding: '1.4rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.15rem' }}>
-                  <div
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.15rem' }}>
+                  <img
+                    src="/images/medai_logo.svg"
+                    alt="MedAI Clinical Logo"
                     style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '10px',
-                      background: '#eff6ff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--primary)',
-                      flexShrink: 0,
-                      border: '1px solid #bfdbfe'
+                      width: '44px',
+                      height: '44px',
+                      borderRadius: '12px',
+                      boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                      flexShrink: 0
                     }}
-                  >
-                    <HeartPulse size={22} />
-                  </div>
+                  />
                   <div>
-                    <h4 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>
+                    <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: '#0f172a', letterSpacing: '-0.01em' }}>
                       Clinical AI Decision Support
                     </h4>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                       Objective Risk Stratification &bull; Real-time Specialist Referral
                     </span>
                   </div>

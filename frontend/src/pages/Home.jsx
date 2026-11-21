@@ -18,10 +18,130 @@ import {
   Clock,
   Star,
   Users,
-  Building
+  Building,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { doctorService } from '../services/doctorService';
 import { getDoctorImage } from '../utils/doctorImages';
+
+// 6 Featured Doctors for the Interactive Hero Slider with transparent cutouts & distinct locations
+const HERO_SLIDER_DOCTORS = [
+  {
+    id: 'slide_1',
+    name: 'Dr. Pradeep Kumar, MD',
+    role: 'Chief Medical Officer & Senior Physician',
+    hospital: 'Yashoda Super Speciality Hospital, Nehru Nagar',
+    location: 'Nehru Nagar, Ghaziabad',
+    cityTag: 'Ghaziabad, UP',
+    specialization: 'General Physician',
+    rating: '4.96',
+    patients: '2,600+ Consultations',
+    experience: '18 yrs practice',
+    fee: 600,
+    distanceKm: '4.5 km away',
+    image: '/images/doctors/slider_cutout1.png',
+    fallbackImage: '/images/doctors/hero_doctor.jpg',
+    status: 'ON DUTY IN GHAZIABAD',
+    statusBg: '#10b981',
+    accentColor: '#38bdf8'
+  },
+  {
+    id: 'slide_2',
+    name: 'Dr. Amit Sharma, MD, DM',
+    role: 'Senior Interventional Cardiologist',
+    hospital: 'Fortis Hospital, Sector 62',
+    location: 'Sector 62, Noida',
+    cityTag: 'Noida, UP',
+    specialization: 'Cardiologist',
+    rating: '4.98',
+    patients: '3,200+ Consultations',
+    experience: '20 yrs practice',
+    fee: 1000,
+    distanceKm: '8.4 km away',
+    image: '/images/doctors/slider_cutout2.png',
+    fallbackImage: '/images/doctors/doc_m1.jpg',
+    status: 'ON DUTY IN NOIDA',
+    statusBg: '#0284c7',
+    accentColor: '#60a5fa'
+  },
+  {
+    id: 'slide_3',
+    name: 'Dr. Shalini Agrawal, MD, FACP',
+    role: 'Senior Clinical Hematologist & Oncologist',
+    hospital: 'Max Super Speciality Hospital, Vaishali',
+    location: 'Vaishali / Gr. Noida Corridor',
+    cityTag: 'Greater Noida, UP',
+    specialization: 'Hematologist',
+    rating: '4.94',
+    patients: '1,950+ Consultations',
+    experience: '15 yrs practice',
+    fee: 800,
+    distanceKm: '5.2 km away',
+    image: '/images/doctors/slider_cutout3.png',
+    fallbackImage: '/images/doctors/doc_f1.jpg',
+    status: 'ON DUTY IN GR. NOIDA',
+    statusBg: '#7c3aed',
+    accentColor: '#c084fc'
+  },
+  {
+    id: 'slide_4',
+    name: 'Dr. Rajiv Nayan, MD',
+    role: 'Head of Clinical Pathology & Diagnostics',
+    hospital: 'Sarvodaya Hospital, Kavi Nagar',
+    location: 'Kavi Nagar & Meerut Road',
+    cityTag: 'Meerut / Ghaziabad',
+    specialization: 'Pathologist',
+    rating: '4.91',
+    patients: '2,300+ Consultations',
+    experience: '16 yrs practice',
+    fee: 650,
+    distanceKm: '3.8 km away',
+    image: '/images/doctors/slider_cutout4.png',
+    fallbackImage: '/images/doctors/doc_m2.jpg',
+    status: 'ON DUTY IN MEERUT',
+    statusBg: '#ea580c',
+    accentColor: '#fb923c'
+  },
+  {
+    id: 'slide_5',
+    name: 'Dr. Vikram Malhotra, MD, FCCP',
+    role: 'Chief of Pulmonology & Critical Care',
+    hospital: 'Santosh Super Speciality Hospital',
+    location: 'Pratap Vihar & Anand Vihar Border',
+    cityTag: 'Delhi NCR Border',
+    specialization: 'Pulmonologist',
+    rating: '4.93',
+    patients: '2,100+ Consultations',
+    experience: '17 yrs practice',
+    fee: 750,
+    distanceKm: '6.5 km away',
+    image: '/images/doctors/slider_cutout5.png',
+    fallbackImage: '/images/doctors/doc_m3.jpg',
+    status: 'ON DUTY IN DELHI NCR',
+    statusBg: '#059669',
+    accentColor: '#34d399'
+  },
+  {
+    id: 'slide_6',
+    name: 'Dr. Pooja Verma, MD, DM',
+    role: 'Senior Consultant Neurologist',
+    hospital: 'Regency Hospital & Medanta Center',
+    location: 'Lucknow & Central UP Care Hub',
+    cityTag: 'Lucknow (Central UP)',
+    specialization: 'Neurologist',
+    rating: '4.97',
+    patients: '2,800+ Consultations',
+    experience: '19 yrs practice',
+    fee: 900,
+    distanceKm: 'State Hub (UP)',
+    image: '/images/doctors/slider_cutout6.png',
+    fallbackImage: '/images/doctors/doc_f2.jpg',
+    status: 'ON DUTY IN LUCKNOW (UP)',
+    statusBg: '#d97706',
+    accentColor: '#fbbf24'
+  }
+];
 
 const FEATURED_FALLBACK_DOCTORS = [
   {
@@ -76,6 +196,25 @@ const FEATURED_FALLBACK_DOCTORS = [
 
 const Home = () => {
   const [featuredDoctors, setFeaturedDoctors] = useState(FEATURED_FALLBACK_DOCTORS);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // Auto-play slider every 3.8s, pauses when user hovers
+  useEffect(() => {
+    if (isPaused) return;
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDER_DOCTORS.length);
+    }, 3800);
+    return () => clearInterval(interval);
+  }, [isPaused]);
+
+  const handlePrevSlide = () => {
+    setActiveSlide((prev) => (prev - 1 + HERO_SLIDER_DOCTORS.length) % HERO_SLIDER_DOCTORS.length);
+  };
+
+  const handleNextSlide = () => {
+    setActiveSlide((prev) => (prev + 1) % HERO_SLIDER_DOCTORS.length);
+  };
 
   useEffect(() => {
     const fetchTopDoctors = async () => {
@@ -90,6 +229,8 @@ const Home = () => {
     };
     fetchTopDoctors();
   }, []);
+
+  const currentDoc = HERO_SLIDER_DOCTORS[activeSlide];
 
   return (
     <div>
@@ -126,7 +267,7 @@ const Home = () => {
                   display: 'inline-block'
                 }}
               />
-              Verified Clinical Network &bull; Ghaziabad, Noida & 75 UP Districts
+              Verified Clinical Network &bull; Ghaziabad, Noida &amp; 75 UP Districts
             </div>
 
             <h1
@@ -162,7 +303,7 @@ const Home = () => {
                 maxWidth: '620px'
               }}
             >
-              Empowering proactive clinical wellness. Report symptoms in Hindi or English using conversational Voice AI or our guided medical checklist, receive instant risk stratification, and connect directly with <strong>137+ verified hospital specialists</strong> within a 50 km proximity radius.
+              Empowering proactive clinical wellness. Report symptoms in Hindi or English using conversational Voice AI or our guided medical checklist, receive instant risk stratification, and connect directly with <strong>137+ verified hospital specialists</strong> across all NCR &amp; Uttar Pradesh locations.
             </p>
 
             {/* Aesthetic CTA Group */}
@@ -182,7 +323,7 @@ const Home = () => {
                   padding: '0.85rem 1.4rem'
                 }}
               >
-                <Mic size={20} /> Speak Symptoms (Voice AI)
+                <Mic size={20} /> Speak Symptoms (Voice Care)
               </Link>
 
               <Link
@@ -248,9 +389,11 @@ const Home = () => {
             </div>
           </div>
 
-          {/* Right Column: Aesthetic Doctor & Clinical AI Visual Showcase */}
+          {/* Right Column: 6-Doctor Auto-Rotating Slider with Transparent Doctor Cutouts */}
           <div>
             <div
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
               style={{
                 borderRadius: '24px',
                 background: '#ffffff',
@@ -260,95 +403,259 @@ const Home = () => {
                 position: 'relative'
               }}
             >
-              {/* Doctor Visual Banner with Overlay */}
-              <div style={{ position: 'relative', height: '220px', width: '100%', overflow: 'hidden' }}>
-                <img
-                  src="/images/doctors/hero_doctor.jpg"
-                  alt="Doctor Specialist"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    objectPosition: 'center 20%'
-                  }}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/images/doctors/clinical_hero.jpg';
-                  }}
-                />
+              {/* Doctor Visual Banner with Transparent Medical Aura Backdrop */}
+              <div
+                style={{
+                  position: 'relative',
+                  height: '245px',
+                  width: '100%',
+                  overflow: 'hidden',
+                  background: 'linear-gradient(135deg, #0b1329 0%, #172554 50%, #0369a1 100%)',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  justifyContent: 'center'
+                }}
+              >
+                {/* Ambient Radial Glow behind the transparent doctor */}
                 <div
                   style={{
                     position: 'absolute',
-                    inset: 0,
-                    background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.1) 0%, rgba(15, 23, 42, 0.65) 100%)'
+                    width: '320px',
+                    height: '320px',
+                    borderRadius: '50%',
+                    background: `radial-gradient(circle, ${currentDoc.accentColor || 'rgba(56, 189, 248, 0.4)'} 0%, rgba(37, 99, 235, 0.2) 45%, transparent 75%)`,
+                    top: '-30px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    pointerEvents: 'none',
+                    opacity: 0.85
                   }}
                 />
 
-                {/* Floating Top Rating Badge */}
+                {/* Top Floating Pills: City Location & Verified Rating */}
                 <div
                   style={{
                     position: 'absolute',
-                    top: '1rem',
+                    top: '0.85rem',
+                    left: '1rem',
                     right: '1rem',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    backdropFilter: 'blur(8px)',
-                    padding: '0.35rem 0.75rem',
-                    borderRadius: '999px',
                     display: 'flex',
+                    justifyContent: 'space-between',
                     alignItems: 'center',
-                    gap: '0.4rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    color: '#0f172a',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                    border: '1px solid rgba(255, 255, 255, 0.8)'
+                    zIndex: 10
                   }}
                 >
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                  <span>4.95 Rating &bull; 2,400+ Patients</span>
+                  {/* City/Location Pill */}
+                  <div
+                    style={{
+                      background: 'rgba(15, 23, 42, 0.8)',
+                      backdropFilter: 'blur(8px)',
+                      padding: '0.28rem 0.75rem',
+                      borderRadius: '999px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      color: currentDoc.accentColor || '#38bdf8',
+                      border: '1px solid rgba(255, 255, 255, 0.15)',
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)'
+                    }}
+                  >
+                    <MapPin size={13} color={currentDoc.accentColor || '#38bdf8'} />
+                    <span>{currentDoc.cityTag}</span>
+                  </div>
+
+                  {/* Rating Pill */}
+                  <div
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.95)',
+                      backdropFilter: 'blur(8px)',
+                      padding: '0.28rem 0.75rem',
+                      borderRadius: '999px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      color: '#0f172a',
+                      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
+                    }}
+                  >
+                    <Star size={13} fill="#f59e0b" color="#f59e0b" />
+                    <span>{currentDoc.rating} &bull; {currentDoc.patients}</span>
+                  </div>
                 </div>
+
+                {/* Navigation Chevron: Prev */}
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handlePrevSlide();
+                  }}
+                  aria-label="Previous Doctor"
+                  style={{
+                    position: 'absolute',
+                    left: '0.65rem',
+                    top: '48%',
+                    transform: 'translateY(-50%)',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    background: 'rgba(255, 255, 255, 0.85)',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#0f172a',
+                    zIndex: 12,
+                    boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+
+                {/* Navigation Chevron: Next */}
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNextSlide();
+                  }}
+                  aria-label="Next Doctor"
+                  style={{
+                    position: 'absolute',
+                    right: '0.65rem',
+                    top: '48%',
+                    transform: 'translateY(-50%)',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    background: 'rgba(255, 255, 255, 0.85)',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#0f172a',
+                    zIndex: 12,
+                    boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <ChevronRight size={18} />
+                </button>
+
+                {/* Transparent Doctor Cutout Image */}
+                <img
+                  key={currentDoc.id}
+                  src={currentDoc.image}
+                  alt={currentDoc.name}
+                  className="doctor-slide-animate"
+                  style={{
+                    height: '215px',
+                    width: 'auto',
+                    maxWidth: '85%',
+                    objectFit: 'contain',
+                    zIndex: 5,
+                    filter: 'drop-shadow(0 12px 20px rgba(0, 0, 0, 0.55))'
+                  }}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = currentDoc.fallbackImage;
+                  }}
+                />
+
+                {/* Bottom Shadow Gradient for Text Contrast */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: '85px',
+                    background: 'linear-gradient(to top, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.6) 55%, transparent 100%)',
+                    zIndex: 6
+                  }}
+                />
 
                 {/* Doctor Identity Banner at bottom of image */}
                 <div
                   style={{
                     position: 'absolute',
-                    bottom: '1rem',
+                    bottom: '0.85rem',
                     left: '1.25rem',
                     right: '1.25rem',
                     color: '#ffffff',
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
+                    alignItems: 'flex-end',
+                    justifyContent: 'space-between',
+                    zIndex: 7
                   }}
                 >
-                  <div>
-                    <h3 style={{ fontSize: '1.18rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
-                      Dr. Pradeep Kumar, MD
+                  <div style={{ minWidth: 0, paddingRight: '0.5rem' }}>
+                    <h3 style={{ fontSize: '1.18rem', fontWeight: 800, color: '#ffffff', margin: 0, letterSpacing: '-0.01em' }}>
+                      {currentDoc.name}
                     </h3>
-                    <p style={{ fontSize: '0.82rem', color: '#e2e8f0', margin: '0.15rem 0 0' }}>
-                      Chief Medical Officer &bull; Yashoda Super Speciality Hospital
+                    <p style={{ fontSize: '0.8rem', color: '#93c5fd', margin: '0.15rem 0 0', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {currentDoc.specialization} &bull; {currentDoc.hospital}
                     </p>
                   </div>
                   <span
                     style={{
-                      background: '#10b981',
+                      background: currentDoc.statusBg || '#10b981',
                       color: '#ffffff',
-                      fontSize: '0.72rem',
+                      fontSize: '0.68rem',
                       fontWeight: 800,
-                      padding: '0.2rem 0.6rem',
+                      padding: '0.22rem 0.6rem',
                       borderRadius: '999px',
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '0.25rem'
+                      gap: '0.25rem',
+                      flexShrink: 0,
+                      letterSpacing: '0.03em',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
                     }}
                   >
-                    <CheckCircle2 size={12} /> ON DUTY
+                    <CheckCircle2 size={11} /> {currentDoc.status}
                   </span>
                 </div>
               </div>
 
+              {/* 6-Slide Interactive Dots Indicator */}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.65rem 0 0.35rem',
+                  background: '#f8fafc',
+                  borderBottom: '1px solid #f1f5f9'
+                }}
+              >
+                {HERO_SLIDER_DOCTORS.map((doc, idx) => (
+                  <button
+                    key={doc.id}
+                    onClick={() => setActiveSlide(idx)}
+                    title={`${doc.name} (${doc.cityTag})`}
+                    style={{
+                      width: activeSlide === idx ? '28px' : '8px',
+                      height: '8px',
+                      borderRadius: '999px',
+                      backgroundColor: activeSlide === idx ? 'var(--primary)' : '#cbd5e1',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: 0,
+                      transition: 'all 0.25s ease'
+                    }}
+                  />
+                ))}
+              </div>
+
               {/* Clinical AI Decision Support Content */}
-              <div style={{ padding: '1.5rem' }}>
+              <div style={{ padding: '1.4rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.15rem' }}>
                   <div
                     style={{
@@ -436,7 +743,7 @@ const Home = () => {
                   </div>
                 </div>
 
-                {/* Bottom Trust Badge */}
+                {/* Active Slide Doctor Location & Proximity Footer */}
                 <div
                   style={{
                     display: 'flex',
@@ -449,7 +756,7 @@ const Home = () => {
                     color: '#64748b'
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, color: '#0f172a' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: '#0f172a' }}>
                     <ShieldCheck size={16} color="#10b981" /> 137+ Verified Doctors Online
                   </span>
                   <Link

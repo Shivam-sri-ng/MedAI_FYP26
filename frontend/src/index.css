@@ -445,6 +445,22 @@ a {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
+/* Hero Doctor Slider Animation */
+@keyframes doctorSlideFade {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.doctor-slide-animate {
+  animation: doctorSlideFade 0.35s ease-out forwards;
+}
+
 /* Hero Section */
 .hero {
   padding: 4rem 0 3rem;

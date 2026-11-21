@@ -128,7 +128,7 @@ const Login = () => {
             </button>
             <button
               type="button"
-              onClick={() => handleQuickLogin('dr.sarah@medai.com', 'doctor123')}
+              onClick={() => handleQuickLogin('dr.pradeep@medai.com', 'doctor123')}
               className="btn btn-secondary btn-sm"
               style={{ fontSize: '0.78rem' }}
             >

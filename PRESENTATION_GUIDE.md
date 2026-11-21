@@ -39,6 +39,16 @@
 | **Neurologist** | `dr.manish@medai.com` | `doctor123` | Max Super Speciality Hospital, Vaishali, Ghaziabad (11.7 km) |
 | **Orthopedic** | `dr.akhilesh@medai.com` | `doctor123` | Vrinda Hospital, Crossings Republik, Ghaziabad (4.8 km) |
 | **Dermatologist** | `dr.deepali@medai.com` | `doctor123` | Skin & Cosmetology Centre, Indirapuram, Ghaziabad (8.2 km) |
+| **Lucknow Cardiologist** | `dr.naveengarg@medai.com` | `doctor123` | SGPGI, Raebareli Road, Lucknow |
+| **Lucknow Physician** | `dr.kgupta@medai.com` | `doctor123` | Apollomedics Super Speciality Hospital, Lucknow |
+| **Kanpur Cardiologist** | `dr.sksinha@medai.com` | `doctor123` | Regency Hospital, Sarvodaya Nagar, Kanpur |
+| **Kanpur Physician** | `dr.rksachan@medai.com` | `doctor123` | Rama Hospital & Research Centre, Kalyanpur, Kanpur |
+| **Varanasi Physician** | `dr.dharmendra@medai.com` | `doctor123` | Apex Super Speciality Hospital, DLW Road, Varanasi |
+| **Varanasi Cardiologist** | `dr.sksingh.bhu@medai.com` | `doctor123` | Sir Sunderlal Hospital, IMS-BHU, Varanasi |
+| **Prayagraj Physician** | `dr.rajeshsrivastava@medai.com` | `doctor123` | United Medicity Super Speciality Hospital, Prayagraj |
+| **Agra Cardiologist** | `dr.himanshuyadav@medai.com` | `doctor123` | Pushpanjali Hospital & Research Centre, Agra |
+| **Meerut Cardiologist** | `dr.sanjeevsaxena@medai.com` | `doctor123` | Anand Hospital, Garh Road, Meerut |
+| **Gorakhpur Physician** | `dr.surendrakumar@medai.com` | `doctor123` | AIIMS Gorakhpur, Kunraghat, Gorakhpur |
 
 ---
 

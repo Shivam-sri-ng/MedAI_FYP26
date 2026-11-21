@@ -1,5 +1,5 @@
 /**
- * Bilingual Natural Language Clinical Symptom Extraction (Hindi + English + Hinglish)
+ * Bilingual Natural Language Clinical Symptom & Location Extraction (Hindi + English + Hinglish)
  */
 
 const SYMPTOM_KEYWORDS = {
@@ -62,10 +62,80 @@ const SYMPTOM_KEYWORDS = {
   }
 };
 
+// Uttar Pradesh & NCR City Identification from Speech / Text
+const UP_CITY_KEYWORDS = {
+  'ghaziabad': ['ghaziabad', 'ghazibad', 'गाजियाबाद'],
+  'noida': ['noida', 'नोएडा'],
+  'greater noida': ['greater noida', 'ग्रेटर नोएडा'],
+  'lucknow': ['lucknow', 'lko', 'लखनऊ', 'लखनउ'],
+  'kanpur': ['kanpur', 'कानपुर'],
+  'varanasi': ['varanasi', 'banaras', 'kashi', 'वाराणसी', 'बनारस', 'काशी'],
+  'prayagraj': ['prayagraj', 'allahabad', 'प्रयागराज', 'इलाहाबाद'],
+  'agra': ['agra', 'आगरा'],
+  'meerut': ['meerut', 'मेरठ'],
+  'bareilly': ['bareilly', 'बरेली'],
+  'gorakhpur': ['gorakhpur', 'गोरखपुर'],
+  'aligarh': ['aligarh', 'अलीगढ़', 'अलीगढ'],
+  'moradabad': ['moradabad', 'मुरादाबाद'],
+  'jhansi': ['jhansi', 'झांसी'],
+  'ayodhya': ['ayodhya', 'faizabad', 'अयोध्या', 'फैजाबाद'],
+  'mathura': ['mathura', 'मथुरा'],
+  'saharanpur': ['saharanpur', 'सहारनपुर'],
+  'muzaffarnagar': ['muzaffarnagar', 'मुजफ्फरनगर'],
+  'firozabad': ['firozabad', 'फिरोजाबाद'],
+  'hapur': ['hapur', 'हापुड़'],
+  'bulandshahr': ['bulandshahr', 'बुलंदशहर'],
+  'rampur': ['rampur', 'रामपुर'],
+  'shahjahanpur': ['shahjahanpur', 'शाहजहांपुर'],
+  'sitapur': ['sitapur', 'सीतापुर'],
+  'hardoi': ['hardoi', 'हरदोई'],
+  'unnao': ['unnao', 'उन्नाव'],
+  'raebareli': ['raebareli', 'रायबरेली'],
+  'farrukhabad': ['farrukhabad', 'फर्रुखाबाद'],
+  'etawah': ['etawah', 'इटावा'],
+  'barabanki': ['barabanki', 'बाराबंकी'],
+  'sultanpur': ['sultanpur', 'सुल्तानपुर'],
+  'jaunpur': ['jaunpur', 'जौनपुर'],
+  'azamgarh': ['azamgarh', 'आजमगढ़'],
+  'basti': ['basti', 'बस्ती'],
+  'deoria': ['deoria', 'देवरिया'],
+  'mirzapur': ['mirzapur', 'मिर्जापुर'],
+  'banda': ['banda', 'बांदा'],
+  'fatehpur': ['fatehpur', 'फतेहपुर'],
+  'orai': ['orai', 'jalaun', 'उरई', 'जालौन'],
+  'bahraich': ['bahraich', 'बहराइच'],
+  'gonda': ['gonda', 'गोंडा'],
+  'baghpat': ['baghpat', 'बागपत'],
+  'shamli': ['shamli', 'शामली'],
+  'modinagar': ['modinagar', 'मोदीनगर'],
+  'delhi': ['delhi', 'new delhi', 'दिल्ली']
+};
+
+/**
+ * Extracts Uttar Pradesh city mention from spoken speech or user transcript
+ * @param {string} text
+ * @returns {string|null} detected canonical city name
+ */
+const extractLocationFromSpeech = (text) => {
+  if (!text || typeof text !== 'string') return null;
+  const clean = text.toLowerCase();
+
+  for (const [canonicalCity, aliases] of Object.entries(UP_CITY_KEYWORDS)) {
+    for (const alias of aliases) {
+      const regex = new RegExp(`\\b${alias}\\b`, 'i');
+      if (regex.test(clean) || clean.includes(alias)) {
+        return canonicalCity;
+      }
+    }
+  }
+
+  return null;
+};
+
 /**
  * Extract symptoms dictionary from spoken/typed text in Hindi, English, or Hinglish
  * @param {string} text
- * @returns {Object} { symptoms: { fever: 0|1, ... }, detectedList: Array<string> }
+ * @returns {Object} { symptoms: { fever: 0|1, ... }, detectedList: Array<string>, detectedCity: string|null }
  */
 const extractSymptomsFromSpeech = (text) => {
   if (!text || typeof text !== 'string') {
@@ -80,7 +150,8 @@ const extractSymptomsFromSpeech = (text) => {
         frequent_infections: 0,
         easy_bruising: 0
       },
-      detectedList: []
+      detectedList: [],
+      detectedCity: null
     };
   }
 
@@ -115,7 +186,9 @@ const extractSymptomsFromSpeech = (text) => {
     }
   }
 
-  return { symptoms, detectedList };
+  const detectedCity = extractLocationFromSpeech(text);
+
+  return { symptoms, detectedList, detectedCity };
 };
 
 /**
@@ -141,5 +214,7 @@ const generateBilingualSummary = (riskLevel, specialization, detectedSymptoms, l
 
 module.exports = {
   extractSymptomsFromSpeech,
-  generateBilingualSummary
+  extractLocationFromSpeech,
+  generateBilingualSummary,
+  UP_CITY_KEYWORDS
 };

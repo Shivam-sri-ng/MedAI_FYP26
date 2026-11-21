@@ -72,26 +72,96 @@ const VoiceAssistant = () => {
 
   const recognitionRef = useRef(null);
 
-  // Reverse geocode GPS coordinates to human-readable City / Area name
+  // Master List of Uttar Pradesh Cities & Healthcare Hubs for instant offline GPS matching
+  const UP_DISTRICTS = [
+    { name: 'Ghaziabad, Uttar Pradesh', lat: 28.6692, lng: 77.4538 },
+    { name: 'Noida, Uttar Pradesh', lat: 28.5355, lng: 77.3910 },
+    { name: 'Greater Noida, Uttar Pradesh', lat: 28.4744, lng: 77.5040 },
+    { name: 'Meerut, Uttar Pradesh', lat: 28.9845, lng: 77.7064 },
+    { name: 'Hapur, Uttar Pradesh', lat: 28.7306, lng: 77.7759 },
+    { name: 'Bulandshahr, Uttar Pradesh', lat: 28.4069, lng: 77.8498 },
+    { name: 'Muzaffarnagar, Uttar Pradesh', lat: 29.4727, lng: 77.7085 },
+    { name: 'Saharanpur, Uttar Pradesh', lat: 29.9640, lng: 77.5460 },
+    { name: 'Baghpat, Uttar Pradesh', lat: 28.9444, lng: 77.2241 },
+    { name: 'Shamli, Uttar Pradesh', lat: 29.4494, lng: 77.3090 },
+    { name: 'Lucknow, Uttar Pradesh', lat: 26.8467, lng: 80.9462 },
+    { name: 'Kanpur, Uttar Pradesh', lat: 26.4499, lng: 80.3319 },
+    { name: 'Unnao, Uttar Pradesh', lat: 26.5453, lng: 80.4878 },
+    { name: 'Raebareli, Uttar Pradesh', lat: 26.2298, lng: 81.2415 },
+    { name: 'Barabanki, Uttar Pradesh', lat: 26.9269, lng: 81.1834 },
+    { name: 'Sitapur, Uttar Pradesh', lat: 27.5684, lng: 80.6806 },
+    { name: 'Hardoi, Uttar Pradesh', lat: 27.3989, lng: 80.1313 },
+    { name: 'Lakhimpur Kheri, Uttar Pradesh', lat: 27.9466, lng: 80.7787 },
+    { name: 'Agra, Uttar Pradesh', lat: 27.1767, lng: 78.0081 },
+    { name: 'Mathura, Uttar Pradesh', lat: 27.4924, lng: 77.6737 },
+    { name: 'Aligarh, Uttar Pradesh', lat: 27.8974, lng: 78.0880 },
+    { name: 'Firozabad, Uttar Pradesh', lat: 27.1593, lng: 78.3957 },
+    { name: 'Mainpuri, Uttar Pradesh', lat: 27.2289, lng: 79.0252 },
+    { name: 'Etawah, Uttar Pradesh', lat: 26.7769, lng: 79.0232 },
+    { name: 'Hathras, Uttar Pradesh', lat: 27.5968, lng: 78.0518 },
+    { name: 'Kasganj, Uttar Pradesh', lat: 27.8083, lng: 78.6465 },
+    { name: 'Bareilly, Uttar Pradesh', lat: 28.3670, lng: 79.4304 },
+    { name: 'Badaun, Uttar Pradesh', lat: 28.0355, lng: 79.1234 },
+    { name: 'Pilibhit, Uttar Pradesh', lat: 28.6315, lng: 79.8044 },
+    { name: 'Shahjahanpur, Uttar Pradesh', lat: 27.8805, lng: 79.9120 },
+    { name: 'Moradabad, Uttar Pradesh', lat: 28.8351, lng: 78.7733 },
+    { name: 'Rampur, Uttar Pradesh', lat: 28.8093, lng: 79.0264 },
+    { name: 'Sambhal, Uttar Pradesh', lat: 28.5835, lng: 78.5714 },
+    { name: 'Amroha, Uttar Pradesh', lat: 28.9044, lng: 78.4678 },
+    { name: 'Bijnor, Uttar Pradesh', lat: 29.3732, lng: 78.1358 },
+    { name: 'Varanasi, Uttar Pradesh', lat: 25.3176, lng: 82.9739 },
+    { name: 'Prayagraj, Uttar Pradesh', lat: 25.4358, lng: 81.8463 },
+    { name: 'Gorakhpur, Uttar Pradesh', lat: 26.7606, lng: 83.3732 },
+    { name: 'Ayodhya, Uttar Pradesh', lat: 26.7922, lng: 82.1998 },
+    { name: 'Sultanpur, Uttar Pradesh', lat: 26.2648, lng: 82.0727 },
+    { name: 'Amethi, Uttar Pradesh', lat: 26.1558, lng: 81.8143 },
+    { name: 'Pratapgarh, Uttar Pradesh', lat: 25.8974, lng: 81.9472 },
+    { name: 'Jaunpur, Uttar Pradesh', lat: 25.7464, lng: 82.6837 },
+    { name: 'Azamgarh, Uttar Pradesh', lat: 26.0738, lng: 83.1859 },
+    { name: 'Mau, Uttar Pradesh', lat: 25.9417, lng: 83.5611 },
+    { name: 'Ballia, Uttar Pradesh', lat: 25.7581, lng: 84.1497 },
+    { name: 'Ghazipur, Uttar Pradesh', lat: 25.5840, lng: 83.5770 },
+    { name: 'Deoria, Uttar Pradesh', lat: 26.5024, lng: 83.7791 },
+    { name: 'Kushinagar, Uttar Pradesh', lat: 26.7408, lng: 83.8890 },
+    { name: 'Basti, Uttar Pradesh', lat: 26.8140, lng: 82.7630 },
+    { name: 'Gonda, Uttar Pradesh', lat: 27.1337, lng: 81.9619 },
+    { name: 'Bahraich, Uttar Pradesh', lat: 27.5750, lng: 81.5947 },
+    { name: 'Mirzapur, Uttar Pradesh', lat: 25.1460, lng: 82.5690 },
+    { name: 'Sonbhadra, Uttar Pradesh', lat: 24.6860, lng: 83.0670 },
+    { name: 'Bhadohi, Uttar Pradesh', lat: 25.3956, lng: 82.5685 },
+    { name: 'Chandauli, Uttar Pradesh', lat: 25.2608, lng: 83.2662 },
+    { name: 'Fatehpur, Uttar Pradesh', lat: 25.9272, lng: 80.8130 },
+    { name: 'Jhansi, Uttar Pradesh', lat: 25.4484, lng: 78.5685 },
+    { name: 'Lalitpur, Uttar Pradesh', lat: 24.6908, lng: 78.4116 },
+    { name: 'Jalaun (Orai), Uttar Pradesh', lat: 25.9898, lng: 79.4522 },
+    { name: 'Banda, Uttar Pradesh', lat: 25.4754, lng: 80.3347 },
+    { name: 'Chitrakoot, Uttar Pradesh', lat: 25.2078, lng: 80.8986 },
+    { name: 'Hamirpur, Uttar Pradesh', lat: 25.9554, lng: 80.1507 },
+    { name: 'Mahoba, Uttar Pradesh', lat: 25.2934, lng: 79.8722 },
+    { name: 'Delhi NCR', lat: 28.6139, lng: 77.2090 }
+  ];
+
+  // Reverse geocode GPS coordinates to human-readable City / Area name in Uttar Pradesh
   const resolveCityFromCoords = async (lat, lng) => {
-    // 1. Fast local bounding box match for India / NCR (instant, zero lag, works offline)
-    if (lat >= 28.62 && lat <= 28.76 && lng >= 77.36 && lng <= 77.58) {
-      return 'Ghaziabad, Uttar Pradesh';
-    }
-    if (lat >= 28.45 && lat <= 28.62 && lng >= 77.30 && lng <= 77.55) {
-      return 'Noida, Uttar Pradesh';
-    }
-    if (lat >= 28.38 && lat <= 28.52 && lng >= 76.90 && lng <= 77.12) {
-      return 'Gurugram, Haryana';
-    }
-    if (lat >= 28.30 && lat <= 28.45 && lng >= 77.25 && lng <= 77.35) {
-      return 'Faridabad, Haryana';
-    }
-    if (lat >= 28.40 && lat <= 28.88 && lng >= 76.95 && lng <= 77.38) {
-      return 'Delhi NCR';
+    // 1. Instant Nearest Uttar Pradesh City Calculation (100% offline, zero latency)
+    let closestCity = null;
+    let minDistanceKm = Infinity;
+
+    for (const district of UP_DISTRICTS) {
+      const dLat = (district.lat - lat) * 111; // ~111 km per latitude degree
+      const dLng = (district.lng - lng) * 111 * Math.cos((lat * Math.PI) / 180);
+      const dist = Math.sqrt(dLat * dLat + dLng * dLng);
+      if (dist < minDistanceKm) {
+        minDistanceKm = dist;
+        closestCity = district.name;
+      }
     }
 
-    // 2. Fetch live reverse geocoder for any other Indian / global location
+    if (closestCity && minDistanceKm <= 55) {
+      return closestCity;
+    }
+
+    // 2. Fetch live reverse geocoder for any other global location
     try {
       const res = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
@@ -104,10 +174,10 @@ const VoiceAssistant = () => {
         }
       }
     } catch (e) {
-      // Fallback if offline
+      // Fallback
     }
 
-    return `Area (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+    return closestCity || `Area (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
   };
 
   // Request browser geolocation, resolve city name, and enforce 50 km radius
@@ -763,7 +833,7 @@ const VoiceAssistant = () => {
                   Verified Specialists: {result.recommendedSpecialization}
                 </h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                  Showing verified specialists strictly within 50 km radius {userLat ? '(GPS filtered)' : ''}:
+                  Showing verified specialists near {locationName || 'Uttar Pradesh Healthcare Network'}:
                 </p>
               </div>
               <Link to="/doctors" className="btn btn-secondary btn-sm">

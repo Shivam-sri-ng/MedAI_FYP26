@@ -12,6 +12,7 @@ const { analyzeSymptomsWithRealAI } = require('../services/aiService');
 const { screenEmergencyTriage } = require('../services/emergencyTriageService');
 const {
   extractSymptomsFromSpeech,
+  extractLocationFromSpeech,
   generateBilingualSummary
 } = require('../services/voiceNLPService');
 const logger = require('../utils/logger');
@@ -274,6 +275,13 @@ const analyzeVoiceSymptoms = async (req, res) => {
         success: false,
         message: 'Please provide patient speech or text (Hindi or English)'
       });
+    }
+
+    // Auto-detect UP city from speech/text if not provided via GPS
+    const detectedSpeechCity = extractLocationFromSpeech(speechText);
+    if (detectedSpeechCity && !location) {
+      location = detectedSpeechCity;
+      logger.info('VOICE_AI', `Auto-detected UP City from patient transcript: ${detectedSpeechCity}`);
     }
 
     // Auto-detect language if 'auto' or unspecified

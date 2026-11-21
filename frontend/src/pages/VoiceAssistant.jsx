@@ -430,25 +430,6 @@ const VoiceAssistant = () => {
     <div className="container" style={{ maxWidth: '960px', padding: '3rem 1rem' }}>
       {/* Header Banner */}
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.4rem 1rem',
-          borderRadius: 'var(--radius-full)',
-          background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
-          color: '#1e40af',
-          fontWeight: 700,
-          fontSize: '0.85rem',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
-          marginBottom: '1rem',
-          boxShadow: '0 2px 8px rgba(37, 99, 235, 0.15)'
-        }}>
-          <Sparkles size={16} color="var(--primary)" />
-          <span>Bilingual AI Clinical Voice Assistant (Hindi & English)</span>
-        </div>
-
         <h1 style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
           Describe Your Symptoms with AI Voice
         </h1>

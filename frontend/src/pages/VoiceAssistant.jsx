@@ -638,7 +638,7 @@ const VoiceAssistant = () => {
           {/* Seamless Borderless Textarea */}
           <textarea
             rows="3"
-            placeholder="Describe your symptoms in Hindi or English (e.g. 'mujhe 2 din se tej bukhar hai')... Press Enter ↵ to analyze"
+            placeholder="Describe your symptoms in Hindi or English (e.g. 'mujhe 2 din se tej bukhar hai')..."
             value={transcript}
             onChange={(e) => {
               setTranscript(e.target.value);
@@ -666,82 +666,73 @@ const VoiceAssistant = () => {
             }}
           />
 
-          {/* Bottom Bar: Keyboard Hint & Aesthetic Arrow Submit Button */}
+          {/* Bottom Bar: Action Buttons */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingTop: '0.75rem',
+              justifyContent: 'flex-end',
+              paddingTop: '0.65rem',
               borderTop: '1px solid #f1f5f9',
               marginTop: '0.35rem',
-              gap: '0.75rem',
-              flexWrap: 'wrap'
+              gap: '0.5rem'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#94a3b8', fontSize: '0.75rem' }}>
-              <span>Press <kbd style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.12rem 0.4rem', fontSize: '0.72rem', fontWeight: 700, color: '#334155' }}>Enter ↵</kbd> to analyze</span>
-              <span>•</span>
-              <span><kbd style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '0.12rem 0.4rem', fontSize: '0.72rem', fontWeight: 700, color: '#334155' }}>Shift + Enter</kbd> new line</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto' }}>
-              {isSpeaking && (
-                <button
-                  type="button"
-                  onClick={stopSpeaking}
-                  title="Stop Audio"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    padding: '0.35rem 0.75rem',
-                    borderRadius: '999px',
-                    border: '1px solid #fecaca',
-                    background: '#fef2f2',
-                    color: '#dc2626',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  <VolumeX size={14} /> Stop Audio
-                </button>
-              )}
-
-              {/* Arrow Symbol Submit Button */}
+            {isSpeaking && (
               <button
                 type="button"
-                onClick={() => handleAnalyze(transcript)}
-                disabled={analyzing || !transcript.trim()}
-                title="Send / Analyze Symptoms (Enter)"
+                onClick={stopSpeaking}
+                title="Stop Audio"
                 style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '14px',
-                  border: 'none',
-                  cursor: analyzing || !transcript.trim() ? 'not-allowed' : 'pointer',
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  background: analyzing || !transcript.trim()
-                    ? '#e2e8f0'
-                    : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                  color: analyzing || !transcript.trim() ? '#94a3b8' : '#ffffff',
-                  boxShadow: analyzing || !transcript.trim()
-                    ? 'none'
-                    : '0 4px 14px rgba(37, 99, 235, 0.35)',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                  transform: analyzing || !transcript.trim() ? 'scale(1)' : 'scale(1)'
+                  gap: '0.3rem',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '999px',
+                  border: '1px solid #fecaca',
+                  background: '#fef2f2',
+                  color: '#dc2626',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  cursor: 'pointer'
                 }}
               >
-                {analyzing ? (
-                  <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
-                ) : (
-                  <ArrowUp size={21} strokeWidth={2.7} />
-                )}
+                <VolumeX size={14} /> Stop Audio
               </button>
-            </div>
+            )}
+
+            {/* Arrow Symbol Submit Button */}
+            <button
+              type="button"
+              onClick={() => handleAnalyze(transcript)}
+              disabled={analyzing || !transcript.trim()}
+              title="Send / Analyze Symptoms"
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '14px',
+                border: 'none',
+                cursor: analyzing || !transcript.trim() ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: analyzing || !transcript.trim()
+                  ? '#e2e8f0'
+                  : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                color: analyzing || !transcript.trim() ? '#94a3b8' : '#ffffff',
+                boxShadow: analyzing || !transcript.trim()
+                  ? 'none'
+                  : '0 4px 14px rgba(37, 99, 235, 0.35)',
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                transform: analyzing || !transcript.trim() ? 'scale(1)' : 'scale(1)'
+              }}
+            >
+              {analyzing ? (
+                <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
+              ) : (
+                <ArrowUp size={21} strokeWidth={2.7} />
+              )}
+            </button>
           </div>
         </div>
 

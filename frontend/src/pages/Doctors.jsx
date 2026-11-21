@@ -92,8 +92,8 @@ const Doctors = () => {
         <h1 style={{ fontSize: '2.4rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem' }}>
           <Stethoscope size={32} color="var(--primary)" /> Specialist Doctor Directory
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '1rem', maxWidth: '600px', margin: '0.5rem auto 0' }}>
-          Consult verified Hematologists, Oncologists, Pathologists, and General Physicians for personalized healthcare.
+        <p style={{ color: 'var(--text-muted)', fontSize: '1rem', maxWidth: '650px', margin: '0.5rem auto 0' }}>
+          Consult verified specialists across all medical disciplines for personalized clinical healthcare.
         </p>
       </div>
 
@@ -102,7 +102,18 @@ const Doctors = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* Specialization Filter Buttons */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            {['', 'Hematologist', 'Oncologist', 'Pathologist', 'General Physician'].map((spec) => (
+            {[
+              '',
+              'Hematologist',
+              'Oncologist',
+              'Pathologist',
+              'General Physician',
+              'Cardiologist',
+              'Pulmonologist',
+              'Neurologist',
+              'Orthopedic',
+              'Dermatologist'
+            ].map((spec) => (
               <button
                 key={spec || 'all'}
                 onClick={() => setSpecialization(spec)}

@@ -24,20 +24,21 @@
 
 ## 2. Pre-seeded Demo Accounts
 
-| Role | Email | Password | What to Demo |
+| Role | Email | Password | Hospital & Location |
 | :--- | :--- | :--- | :--- |
-| **Patient** | `patient@medai.com` | `patient123` | Symptom selection, Risk Prediction (High/Med/Low), Booking Doctor Appointment |
-| **Admin** | `admin@medai.com` | `admin123` | System Analytics dashboard, Doctor & Patient user management |
-| **Hematologist** | `dr.sarah@medai.com` | `doctor123` | Easy Bruising, Bone Pain, Swollen Nodes, Bleeding Disorders |
-| **Oncologist** | `dr.rajesh@medai.com` | `doctor123` | Unexplained Weight Loss, Night Sweats, Tumors & Lymphadenopathy |
-| **Pathologist** | `dr.anita@medai.com` | `doctor123` | Blood Smear Diagnostics, Abnormal Cell Counts, Biopsy & Labs |
-| **General Physician** | `dr.david@medai.com` | `doctor123` | Persistent Fever, Chronic Fatigue, Primary Medical Care |
-| **Cardiologist** | `dr.vikram@medai.com` | `doctor123` | Chest Discomfort, Palpitations, Shortness of Breath |
-| **Pulmonologist** | `dr.priya@medai.com` | `doctor123` | Recurrent Respiratory Infections, Chronic Cough, Lung Care |
-| **Neurologist** | `dr.aris@medai.com` | `doctor123` | Severe Lethargy, Chronic Nerve Pain, Persistent Headaches |
-| **Orthopedic** | `dr.rohan@medai.com` | `doctor123` | Deep Bone Pain, Joint Tenderness, Musculoskeletal Pain |
-| **Dermatologist** | `dr.ananya@medai.com` | `doctor123` | Petechiae (Skin Spots), Spontaneous Bruising, Skin Rashes |
-| **Infectious Disease** | `dr.kabir@medai.com` | `doctor123` | Persistent Unexplained Fever, Low Immunity & Chronic Infections |
+| **Patient** | `patient@medai.com` | `patient123` | Patient Demo Account |
+| **Admin** | `admin@medai.com` | `admin123` | System Analytics & Administration |
+| **General Physician** | `dr.pradeep@medai.com` | `doctor123` | Yashoda Super Speciality Hospital, Nehru Nagar, Ghaziabad (1.2 km) |
+| **General Physician** | `dr.bansal@medai.com` | `doctor123` | Sarvodaya Hospital, Kavi Nagar, Ghaziabad (1.0 km) |
+| **Hematologist** | `dr.rahul@medai.com` | `doctor123` | Fortis Hospital, Sector 62, Noida / Ghaziabad Border (9.7 km) |
+| **Hematologist** | `dr.vivek@medai.com` | `doctor123` | Max Super Speciality Hospital, Vaishali, Ghaziabad (11.6 km) |
+| **Oncologist** | `dr.dinesh@medai.com` | `doctor123` | Sarvodaya Cancer Institute, Kavi Nagar, Ghaziabad (1.0 km) |
+| **Pathologist** | `dr.archana@medai.com` | `doctor123` | Yashoda Diagnostic & Research Center, Nehru Nagar, Ghaziabad (1.1 km) |
+| **Cardiologist** | `dr.ajaykaul@medai.com` | `doctor123` | Narendra Mohan Hospital & Heart Centre, Mohan Nagar, Ghaziabad (6.6 km) |
+| **Pulmonologist** | `dr.rajeshgupta@medai.com` | `doctor123` | Shanti Gopal Hospital, Indirapuram, Ghaziabad (8.6 km) |
+| **Neurologist** | `dr.manish@medai.com` | `doctor123` | Max Super Speciality Hospital, Vaishali, Ghaziabad (11.7 km) |
+| **Orthopedic** | `dr.akhilesh@medai.com` | `doctor123` | Vrinda Hospital, Crossings Republik, Ghaziabad (4.8 km) |
+| **Dermatologist** | `dr.deepali@medai.com` | `doctor123` | Skin & Cosmetology Centre, Indirapuram, Ghaziabad (8.2 km) |
 
 ---
 

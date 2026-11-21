@@ -16,7 +16,18 @@ const doctorSchema = new mongoose.Schema(
     specialization: {
       type: String,
       required: [true, 'Please select specialization'],
-      enum: ['Hematologist', 'Oncologist', 'Pathologist', 'General Physician']
+      enum: [
+        'Hematologist',
+        'Oncologist',
+        'Pathologist',
+        'General Physician',
+        'Cardiologist',
+        'Pulmonologist',
+        'Neurologist',
+        'Orthopedic',
+        'Dermatologist',
+        'Infectious Disease'
+      ]
     },
     qualification: {
       type: String,

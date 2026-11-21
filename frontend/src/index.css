@@ -508,6 +508,17 @@ a {
   }
 }
 
+/* Doctor Card Enhancements */
+.doctor-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.doctor-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.08), 0 6px 12px -4px rgba(15, 23, 42, 0.04);
+  border-color: #cbd5e1;
+}
+
 /* Disclaimer Box */
 .disclaimer-box {
   background: #fffbeb;

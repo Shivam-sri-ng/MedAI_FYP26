@@ -6,7 +6,8 @@ import {
   Building,
   Award,
   Calendar,
-  CheckCircle2
+  CheckCircle2,
+  Navigation
 } from 'lucide-react';
 
 const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
@@ -18,6 +19,16 @@ const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
         return { bg: '#fef3c7', text: '#92400e', border: '#fcd34d' };
       case 'Pathologist':
         return { bg: '#ede9fe', text: '#5b21b6', border: '#c4b5fd' };
+      case 'Cardiologist':
+        return { bg: '#ffe4e6', text: '#be123c', border: '#fda4af' };
+      case 'Pulmonologist':
+        return { bg: '#ecfdf5', text: '#047857', border: '#a7f3d0' };
+      case 'Neurologist':
+        return { bg: '#f5f3ff', text: '#6d28d9', border: '#ddd6fe' };
+      case 'Orthopedic':
+        return { bg: '#fff7ed', text: '#c2410c', border: '#ffedd5' };
+      case 'Dermatologist':
+        return { bg: '#fdf2f8', text: '#be185d', border: '#fbcfe8' };
       default:
         return { bg: '#e0f2fe', text: '#0369a1', border: '#7dd3fc' };
     }
@@ -26,108 +37,215 @@ const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
   const specColor = getSpecializationColor(doctor.specialization);
 
   return (
-    <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-        <div>
-          <h3 style={{ fontSize: '1.2rem', marginBottom: '0.25rem' }}>{doctor.name}</h3>
-          <span
+    <div
+      className="card doctor-card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        padding: '1.4rem',
+        borderRadius: '16px',
+        background: '#ffffff',
+        border: '1px solid #e2e8f0',
+        boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
+        transition: 'all 0.25s ease',
+        position: 'relative'
+      }}
+    >
+      {/* 1. Header: Doctor Name, Dynamic Badges (Specialization, Verified, Distance), Stethoscope Icon */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: '1rem',
+          marginBottom: '1rem'
+        }}
+      >
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3
             style={{
-              display: 'inline-block',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              padding: '0.2rem 0.65rem',
-              borderRadius: '999px',
-              backgroundColor: specColor.bg,
-              color: specColor.text,
-              border: `1px solid ${specColor.border}`
+              fontSize: '1.22rem',
+              fontWeight: 800,
+              color: '#0f172a',
+              marginBottom: '0.45rem',
+              lineHeight: 1.3
             }}
           >
-            {doctor.specialization}
-          </span>
+            {doctor.name}
+          </h3>
+
+          {/* Dynamic Badges Row */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              flexWrap: 'wrap'
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.22rem 0.7rem',
+                borderRadius: '999px',
+                backgroundColor: specColor.bg,
+                color: specColor.text,
+                border: `1px solid ${specColor.border}`
+              }}
+            >
+              {doctor.specialization}
+            </span>
+
+            {doctor.isVerified && (
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  backgroundColor: '#dcfce7',
+                  color: '#15803d',
+                  padding: '0.22rem 0.6rem',
+                  borderRadius: '999px',
+                  border: '1px solid #bbf7d0',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem'
+                }}
+              >
+                <CheckCircle2 size={12} /> Verified
+              </span>
+            )}
+
+            {doctor.distanceKm !== null && doctor.distanceKm !== undefined && (
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  color: '#0369a1',
+                  backgroundColor: '#f0f9ff',
+                  padding: '0.22rem 0.6rem',
+                  borderRadius: '999px',
+                  border: '1px solid #bae6fd',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem'
+                }}
+              >
+                <Navigation size={11} color="#0284c7" /> {doctor.distanceKm} km away
+              </span>
+            )}
+          </div>
         </div>
-        <div style={{
-          width: '42px',
-          height: '42px',
-          borderRadius: '50%',
-          backgroundColor: '#eff6ff',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--primary)'
-        }}>
+
+        <div
+          style={{
+            width: '44px',
+            height: '44px',
+            borderRadius: '50%',
+            backgroundColor: '#eff6ff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--primary)',
+            flexShrink: 0,
+            border: '1px solid #dbeafe'
+          }}
+        >
           <Stethoscope size={22} />
         </div>
       </div>
 
-      {/* Doctor Meta Details */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1.25rem', flex: 1 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Award size={16} color="var(--primary)" />
-          <span><strong>{doctor.qualification}</strong> ({doctor.experience} yrs experience)</span>
-          {doctor.isVerified && (
-            <span style={{
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              backgroundColor: '#dcfce7',
-              color: '#15803d',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '999px',
-              border: '1px solid #bbf7d0'
-            }}>
-              ✓ Verified
-            </span>
-          )}
+      {/* 2. Doctor Information Body with Clean Dynamic Spacing */}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.7rem',
+          fontSize: '0.88rem',
+          color: '#475569',
+          marginBottom: '1.25rem',
+          flex: 1
+        }}
+      >
+        {/* Qualification & Experience */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', lineHeight: 1.45 }}>
+          <Award size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <div>
+            <strong style={{ color: '#0f172a' }}>{doctor.qualification}</strong>
+            <span style={{ color: '#64748b' }}> • {doctor.experience} yrs experience</span>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Building size={16} color="var(--secondary)" />
-          <span>{doctor.hospital}</span>
+        {/* Hospital Affiliation */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', lineHeight: 1.45 }}>
+          <Building size={16} color="#0284c7" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <span style={{ color: '#0f172a', fontWeight: 600 }}>
+            {doctor.hospital}
+          </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <MapPin size={16} color="#ef4444" />
-          <span>{doctor.address || doctor.location}</span>
-          {doctor.distanceKm !== null && doctor.distanceKm !== undefined && (
-            <span style={{
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              color: '#0369a1',
-              backgroundColor: '#e0f2fe',
-              padding: '0.15rem 0.5rem',
-              borderRadius: '999px',
-              marginLeft: 'auto'
-            }}>
-              {doctor.distanceKm} km away
-            </span>
-          )}
+        {/* Address */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', lineHeight: 1.45 }}>
+          <MapPin size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <span style={{ color: '#64748b', fontSize: '0.85rem' }}>
+            {doctor.address || doctor.location}
+          </span>
         </div>
       </div>
 
-      {/* Footer Info & Booking */}
-      <div style={{
-        paddingTop: '1rem',
-        borderTop: '1px solid var(--border-color)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '0.75rem'
-      }}>
+      {/* 3. Footer: Fee & Booking Buttons (Always Aligned to Bottom) */}
+      <div
+        style={{
+          paddingTop: '1rem',
+          borderTop: '1px solid #f1f5f9',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          marginTop: 'auto'
+        }}
+      >
         <div>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Consultation Fee</span>
-          <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              color: '#64748b',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              fontWeight: 600,
+              display: 'block'
+            }}
+          >
+            Consultation Fee
+          </span>
+          <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
             ₹{doctor.consultationFee || 500}
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <Link to={`/doctors/${doctor._id}`} className="btn btn-secondary btn-sm">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Link
+            to={`/doctors/${doctor._id}`}
+            className="btn btn-secondary btn-sm"
+            style={{ fontWeight: 600, padding: '0.45rem 0.85rem', borderRadius: '8px' }}
+          >
             View Profile
           </Link>
           <button
-            onClick={() => onBookClick ? onBookClick(doctor) : null}
+            onClick={() => (onBookClick ? onBookClick(doctor) : null)}
             className="btn btn-primary btn-sm"
+            style={{
+              fontWeight: 700,
+              padding: '0.45rem 1rem',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem'
+            }}
           >
             <Calendar size={14} /> Book
           </button>

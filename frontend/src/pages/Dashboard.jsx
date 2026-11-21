@@ -78,10 +78,6 @@ const Dashboard = () => {
           <h1 style={{ color: 'white', fontSize: '2.2rem', margin: 0 }}>
             Hello, {user?.name || 'Patient'}
           </h1>
-          <p style={{ opacity: 0.9, marginTop: '0.35rem', maxWidth: '550px', fontSize: '0.95rem' }}>
-            Review your AI-assisted disease risk assessments, keep track of doctor consultations,
-            and monitor your health records in one unified interface.
-          </p>
         </div>
 
         <div>

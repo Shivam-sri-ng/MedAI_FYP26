@@ -223,7 +223,9 @@ const getRecommendedDoctorsList = async (arg1 = {}, arg2 = 6, arg3 = null, arg4 
     typeof manualLocation === 'string'
   ) {
     const locClean = manualLocation.toLowerCase().trim();
-    for (const [key, coords] of Object.entries(KNOWN_CITY_COORDINATES)) {
+    // Sort keys by descending length so multi-word cities (e.g. 'greater noida') match before single words ('noida')
+    const sortedEntries = Object.entries(KNOWN_CITY_COORDINATES).sort((a, b) => b[0].length - a[0].length);
+    for (const [key, coords] of sortedEntries) {
       if (locClean.includes(key)) {
         effectiveLat = coords.lat;
         effectiveLng = coords.lng;

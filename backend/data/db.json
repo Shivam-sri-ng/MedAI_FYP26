@@ -1135,6 +1135,14 @@
       "password": "$2a$10$xo3eWk6zdUbtgWqRyq0sZustjmZQuktYzzE.I9R67.QXgjrwcRk6W",
       "role": "DOCTOR",
       "createdAt": "2026-10-04T15:02:58.018Z"
+    },
+    {
+      "_id": "emb_y9aifzhmwstagta",
+      "name": "surya prakash",
+      "email": "suryaprakashram433@gmail.com",
+      "password": "$2a$10$3pb88ZLA7TsNs6Vdi7zRTOq6WiJGNvYg6ACJa6QPOraVQs0c5S1Iq",
+      "role": "PATIENT",
+      "createdAt": "2026-11-23T05:14:55.006Z"
     }
   ],
   "patients": [
@@ -1177,6 +1185,16 @@
       "address": "Rajendra Nager Colony Post Peer Nagar ghazipur uttar pradesh",
       "bloodGroup": "O-",
       "createdAt": "2026-11-21T19:11:45.652Z"
+    },
+    {
+      "_id": "emb_6wu419umwstaguj",
+      "userId": "emb_y9aifzhmwstagta",
+      "age": 22,
+      "gender": "Male",
+      "phone": "+91 836874780",
+      "address": "Rajendra Nager Colony Post Peer Nagar ghazipur uttar pradesh",
+      "bloodGroup": "O+",
+      "createdAt": "2026-11-23T05:14:55.051Z"
     }
   ],
   "doctors": [
@@ -4582,6 +4600,111 @@
   ],
   "predictions": [
     {
+      "_id": "emb_6unb1shmwsvbe8m",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "I have been suffering from persistent high fever and extreme fatigue for two weeks"
+      },
+      "prediction": "Detected clinical symptoms: fever, fatigue. Risk indication: LOW.",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:11:37.558Z"
+    },
+    {
+      "_id": "emb_5x0r4f4mwsvarg9",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मुझे बहुत दिनों से तेज बुखार है और लगातार थकान और कमजोरी लगती है"
+      },
+      "prediction": "पहचाने गए लक्षण: fever, fatigue। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:11:08.025Z"
+    },
+    {
+      "_id": "emb_kcsmdsomwsva4fr",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मुझे बहुत दिनों से तेज बुखार है और लगातार थकान और कमजोरी लगती है"
+      },
+      "prediction": "पहचाने गए लक्षण: fever, fatigue। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:10:38.199Z"
+    },
+    {
+      "_id": "emb_t7wxmt1mwsv9vc0",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मुझे बहुत दिनों से तेज बुखार है और लगातार थकान और कमजोरी लगती है"
+      },
+      "prediction": "पहचाने गए लक्षण: fever, fatigue। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:10:26.400Z"
+    },
+    {
+      "_id": "emb_ow2m1lsmwsv9r3b",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मुझे बहुत दिनों से तेज बुखार है और लगातार थकान और कमजोरी लगती है"
+      },
+      "prediction": "पहचाने गए लक्षण: fever, fatigue। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:10:20.903Z"
+    },
+    {
+      "_id": "emb_iu74oprmwsv9p0b",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मुझे बहुत दिनों से तेज बुखार है और लगातार थकान और कमजोरी लगती है"
+      },
+      "prediction": "पहचाने गए लक्षण: fever, fatigue। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:10:18.203Z"
+    },
+    {
+      "_id": "emb_123p9d2mwstb2gv",
+      "patientId": "emb_6wu419umwstaguj",
+      "symptoms": {
+        "fever": 1,
+        "fatigue": 0,
+        "weight_loss": 1,
+        "bone_pain": 0,
+        "night_sweats": 0,
+        "swollen_nodes": 0,
+        "frequent_infections": 0,
+        "easy_bruising": 0
+      },
+      "prediction": "Low Clinical Indication",
+      "riskLevel": "LOW",
+      "probability": 0.04,
+      "modelUsed": "Logistic Regression",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.",
+      "createdAt": "2026-11-23T05:15:23.071Z"
+    },
+    {
       "_id": "emb_ubdbedlmwqtab64",
       "patientId": "pat_001",
       "symptoms": {
@@ -4996,6 +5119,17 @@
     }
   ],
   "appointments": [
+    {
+      "_id": "emb_smhehbpmwstbsip",
+      "patientId": "emb_6wu419umwstaguj",
+      "doctorId": "doc_att_012",
+      "predictionId": "emb_123p9d2mwstb2gv",
+      "appointmentDate": "2026-11-24",
+      "appointmentTime": "09:30 AM",
+      "reason": "Consultation regarding preliminary LOW risk assessment (Low Clinical Indication).",
+      "status": "BOOKED",
+      "createdAt": "2026-11-23T05:15:56.833Z"
+    },
     {
       "_id": "emb_a841g73mwqtappo",
       "patientId": "pat_001",

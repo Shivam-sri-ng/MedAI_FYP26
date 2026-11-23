@@ -50,6 +50,7 @@ const detectLanguage = (text) => {
 const VoiceAssistant = () => {
   const { isAuthenticated, user } = useAuth();
   const [detectedLanguage, setDetectedLanguage] = useState('auto'); // 'auto', 'hi', or 'en'
+  const [speechLang, setSpeechLang] = useState('hi-IN'); // Active Speech Recognition locale: 'hi-IN' or 'en-IN'
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
@@ -75,6 +76,7 @@ const VoiceAssistant = () => {
   const [bookingError, setBookingError] = useState('');
 
   const recognitionRef = useRef(null);
+  const audioStreamRef = useRef(null);
 
   // Master List of Uttar Pradesh Cities & Healthcare Hubs for instant offline GPS matching
   const UP_DISTRICTS = [
@@ -220,51 +222,14 @@ const VoiceAssistant = () => {
     }
   }, []);
 
-  // Initialize SpeechRecognition
+  // Clean up recognition & audio tracks on unmount
   useEffect(() => {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.lang = 'hi-IN'; // Indian locale recognizes both Hindi and English naturally
-
-      recognition.onstart = () => {
-        setIsListening(true);
-        setError('');
-      };
-
-      recognition.onresult = (event) => {
-        let currentTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          currentTranscript += event.results[i][0].transcript;
-        }
-        setTranscript(currentTranscript);
-        setDetectedLanguage(detectLanguage(currentTranscript));
-      };
-
-      recognition.onerror = (event) => {
-        console.warn('Speech recognition error:', event.error);
-        setIsListening(false);
-        if (event.error === 'not-allowed') {
-          setError('Microphone access was denied. Please allow microphone permissions or type your symptoms below.');
-        }
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-    } else {
-      console.warn('SpeechRecognition is not supported in this browser.');
-    }
-
     return () => {
       if (recognitionRef.current) {
-        recognitionRef.current.abort();
+        try { recognitionRef.current.abort(); } catch (e) {}
+      }
+      if (audioStreamRef.current) {
+        try { audioStreamRef.current.getTracks().forEach((track) => track.stop()); } catch (e) {}
       }
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
@@ -272,24 +237,142 @@ const VoiceAssistant = () => {
     };
   }, []);
 
-  // Toggle Microphone
-  const toggleListening = () => {
-    if (!recognitionRef.current) {
-      setError('Speech recognition is not supported in your browser. Please try Google Chrome or Edge, or type your symptoms below.');
+  // Bulletproof Speech Recognition Starter with UserMedia Permission Check & Continuous Listening
+  const startRecognition = async (targetLang = speechLang) => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setError(
+        'Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge, or click a symptom prompt below.'
+      );
       return;
     }
 
-    if (isListening) {
-      recognitionRef.current.stop();
-    } else {
-      setTranscript('');
-      setDetectedLanguage('auto');
-      setError('');
-      try {
-        recognitionRef.current.start();
-      } catch (err) {
-        console.error('Recognition start error:', err);
+    // 1. Explicitly request & verify microphone access via getUserMedia
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioStreamRef.current = stream;
       }
+    } catch (micErr) {
+      console.warn('Microphone permission or hardware error:', micErr);
+      setIsListening(false);
+      setError(
+        'Microphone access was denied or no microphone was detected. Please click the lock or camera icon in your browser URL bar to allow microphone access, or choose one of the symptom prompts below.'
+      );
+      return;
+    }
+
+    // 2. Abort any running session safely
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch (e) {}
+    }
+
+    // 3. Instantiate fresh SpeechRecognition with continuous: true
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.lang = targetLang;
+
+      let sessionBaseTranscript = '';
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setError('');
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        let newFinal = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const item = event.results[i];
+          if (item.isFinal) {
+            newFinal += item[0].transcript + ' ';
+          } else {
+            interim += item[0].transcript;
+          }
+        }
+
+        if (newFinal) {
+          sessionBaseTranscript = (sessionBaseTranscript + ' ' + newFinal).trim();
+        }
+
+        const fullText = (sessionBaseTranscript + ' ' + interim).trim();
+        if (fullText) {
+          setTranscript(fullText);
+          setDetectedLanguage(detectLanguage(fullText));
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error event:', event.error);
+        if (event.error === 'no-speech') {
+          // Do not abruptly shut down if user paused briefly to think
+          return;
+        }
+
+        setIsListening(false);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          setError(
+            'Microphone access blocked. Please click the lock icon in the browser address bar and set Microphone to "Allow".'
+          );
+        } else if (event.error === 'audio-capture') {
+          setError(
+            'No microphone was detected. Please ensure your microphone is connected and not muted in Windows sound settings.'
+          );
+        } else if (event.error === 'network') {
+          setError(
+            'Network issue reaching speech recognition service. Please check your internet connection, or click any symptom prompt below.'
+          );
+        } else {
+          setError(`Voice input note: ${event.error}. You can also type or click symptom prompts below.`);
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+        if (audioStreamRef.current) {
+          audioStreamRef.current.getTracks().forEach((track) => track.stop());
+          audioStreamRef.current = null;
+        }
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.error('Failed to start SpeechRecognition:', err);
+      setIsListening(false);
+      setError('Unable to activate speech recognition. Please check microphone permissions or type your symptoms below.');
+    }
+  };
+
+  const stopRecognition = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        try { recognitionRef.current.abort(); } catch (err) {}
+      }
+    }
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+    setIsListening(false);
+  };
+
+  // Toggle Microphone
+  const toggleListening = () => {
+    if (isListening) {
+      stopRecognition();
+    } else {
+      setError('');
+      startRecognition(speechLang);
     }
   };
 
@@ -443,8 +526,61 @@ const VoiceAssistant = () => {
         position: 'relative',
         marginBottom: '2rem'
       }}>
+        {/* Language Selection Pill Toggle */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.3rem 0.5rem', background: '#f1f5f9', borderRadius: '999px', marginBottom: '1.25rem', border: '1px solid #e2e8f0' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setSpeechLang('hi-IN');
+              if (isListening) {
+                stopRecognition();
+                setTimeout(() => startRecognition('hi-IN'), 250);
+              }
+            }}
+            style={{
+              padding: '0.35rem 0.95rem',
+              borderRadius: '999px',
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              background: speechLang === 'hi-IN' ? '#2563eb' : 'transparent',
+              color: speechLang === 'hi-IN' ? '#ffffff' : '#475569',
+              boxShadow: speechLang === 'hi-IN' ? '0 2px 6px rgba(37, 99, 235, 0.3)' : 'none',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            🇮🇳 हिन्दी / Hinglish
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSpeechLang('en-IN');
+              if (isListening) {
+                stopRecognition();
+                setTimeout(() => startRecognition('en-IN'), 250);
+              }
+            }}
+            style={{
+              padding: '0.35rem 0.95rem',
+              borderRadius: '999px',
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              background: speechLang === 'en-IN' ? '#2563eb' : 'transparent',
+              color: speechLang === 'en-IN' ? '#ffffff' : '#475569',
+              boxShadow: speechLang === 'en-IN' ? '0 2px 6px rgba(37, 99, 235, 0.3)' : 'none',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            🇬🇧 English
+          </button>
+        </div>
+
         {/* Animated Microphone Button */}
-        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1.5rem' }}>
+        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1rem' }}>
           {isListening && (
             <div style={{
               position: 'absolute',
@@ -461,6 +597,7 @@ const VoiceAssistant = () => {
           <button
             type="button"
             onClick={toggleListening}
+            title={isListening ? 'Click to Stop Listening' : 'Click to Speak Symptoms'}
             style={{
               width: '90px',
               height: '90px',
@@ -482,9 +619,33 @@ const VoiceAssistant = () => {
           </button>
         </div>
 
-        <h3 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '1.5rem' }}>
-          {isListening ? '🔴 AI is Listening... Speak Now' : 'Click the Microphone to Speak'}
-        </h3>
+        {/* Live Status & Audio Sound Waves */}
+        {isListening ? (
+          <div style={{ marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', height: '24px', marginBottom: '0.45rem' }}>
+              <span className="wave-bar wave-bar-1" />
+              <span className="wave-bar wave-bar-2" />
+              <span className="wave-bar wave-bar-3" />
+              <span className="wave-bar wave-bar-4" />
+              <span className="wave-bar wave-bar-5" />
+            </div>
+            <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: '#dc2626', margin: '0 0 0.2rem' }}>
+              AI is Listening... Speak your symptoms now
+            </h3>
+            <span style={{ fontSize: '0.84rem', color: '#64748b' }}>
+              {speechLang === 'hi-IN' ? 'Recognizing Hindi & Hinglish (Click microphone button again when done speaking)' : 'Recognizing English (Click microphone button again when done speaking)'}
+            </span>
+          </div>
+        ) : (
+          <div style={{ marginBottom: '1.25rem' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.25rem', color: '#0f172a' }}>
+              Click the Microphone to Speak
+            </h3>
+            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              Supports Hindi, English, and Hinglish &bull; or click any sample prompt below
+            </span>
+          </div>
+        )}
 
         {/* Aesthetic Modern Location Bar: Single Unified Capsule */}
         <div

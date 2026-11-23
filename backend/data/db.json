@@ -4600,6 +4600,62 @@
   ],
   "predictions": [
     {
+      "_id": "emb_4v2l50amwsvt4dm",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "mujhe bhut tej bhukhar hai"
+      },
+      "prediction": "पहचाने गए लक्षण: general clinical observations। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:25:24.586Z"
+    },
+    {
+      "_id": "emb_nh0aiqjmwsvshhs",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मेरी हड्डियों में तेज दर्द है, रात को पसीना आता है, गले में गांठ है और शरीर पर नील पड़ रहे हैं"
+      },
+      "prediction": "पहचाने गए लक्षण: night sweats, swollen nodes। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:24:54.928Z"
+    },
+    {
+      "_id": "emb_o85097qmwsvsfgl",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "मेरी हड्डियों में तेज दर्द है, रात को पसीना आता है, गले में गांठ है और शरीर पर नील पड़ रहे हैं"
+      },
+      "prediction": "पहचाने गए लक्षण: night sweats, swollen nodes। AI जोखिम स्तर: LOW।",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:24:52.293Z"
+    },
+    {
+      "_id": "emb_qygwz5tmwsvscf8",
+      "patientId": "pat_001",
+      "symptoms": {
+        "rawTranscript": "I have been suffering from persistent high fever and extreme fatigue for two weeks"
+      },
+      "prediction": "Detected clinical symptoms: fever, fatigue. Risk indication: LOW.",
+      "riskLevel": "LOW",
+      "probability": null,
+      "modelUsed": "Logistic Regression (Bilingual NLP Engine)",
+      "recommendedSpecialization": "General Physician",
+      "disclaimer": "This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.",
+      "createdAt": "2026-11-23T06:24:48.356Z"
+    },
+    {
       "_id": "emb_6unb1shmwsvbe8m",
       "patientId": "pat_001",
       "symptoms": {

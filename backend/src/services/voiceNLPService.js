@@ -8,56 +8,56 @@ const SYMPTOM_KEYWORDS = {
     hi: [
       'bukhar', 'bukhaar', 'bhukar', 'bhukaar', 'bhookar', 'buhar', 'buxar',
       'tapna', 'thand lagna', 'thand', 'garam sharir', 'taap', 'fever',
-      'बुखार', 'ताप', 'ठंड लगना', 'कंपकंपी', 'तेज बुखार'
+      'बुखार', 'ताप', 'ठंड लगना', 'कंपकंपी', 'तेज बुखार', 'फीवर', 'फीवरिश', 'टेंपरेचर'
     ]
   },
   fatigue: {
     en: ['fatigue', 'tired', 'tiredness', 'weak', 'weakness', 'exhausted', 'exhaustion', 'lethargy', 'drained', 'low energy'],
     hi: [
       'thakan', 'thaka', 'thakawat', 'kamzori', 'kamjori', 'kamzoori', 'kamjoori', 'sust', 'sustee', 'alas', 'energy nahi', 'body pain', 'badan dard', 'hararat',
-      'थकान', 'थकावट', 'कमजोरी', 'सुस्ती', 'दुर्बलता', 'बदन दर्द'
+      'थकान', 'थकावट', 'कमजोरी', 'सुस्ती', 'दुर्बलता', 'बदन दर्द', 'फटीग', 'वीकनेस', 'टायर्ड'
     ]
   },
   weight_loss: {
     en: ['weight loss', 'losing weight', 'lost weight', 'weight dropping', 'slimming down', 'underweight', 'clothes loose'],
     hi: [
       'wazan kam', 'vajan kam', 'wazan ghatna', 'vajan ghatna', 'patla ho raha', 'patla hona', 'sukadna', 'weight kam', 'weight loss',
-      'वजन कम', 'वजन घटना', 'दुबला होना', 'वजन गिरना'
+      'वजन कम', 'वजन घटना', 'दुबला होना', 'वजन गिरना', 'वेट लॉस', 'वेट कम'
     ]
   },
   bone_pain: {
     en: ['bone pain', 'bone ache', 'joint pain', 'joints hurt', 'bones hurt', 'aching bones', 'deep pain', 'rib pain'],
     hi: [
       'haddi dard', 'haddiyon me dard', 'haddiyo me dard', 'haddi me dard', 'haddiyon mein dard', 'jodon me dard', 'jodo me dard', 'kamar dard', 'joints pain', 'joint pain', 'bone pain',
-      'हड्डियों में दर्द', 'हड्डी दर्द', 'जोड़ों का दर्द', 'जोड़ों में दर्द'
+      'हड्डियों में दर्द', 'हड्डी दर्द', 'जोड़ों का दर्द', 'जोड़ों में दर्द', 'बोन पेन', 'जॉइंट पेन'
     ]
   },
   night_sweats: {
     en: ['night sweat', 'night sweats', 'sweating at night', 'waking up sweating', 'drenching sweat'],
     hi: [
       'raat ko pasina', 'raat me paseena', 'raat ko paseena', 'soye me pasina', 'pasina aana', 'paseena', 'pasina', 'sweating',
-      'रात में पसीना', 'रात को पसीना', 'पसीना आना'
+      'रात में पसीना', 'रात को पसीना', 'पसीना आना', 'नाईट स्वेट', 'स्वेटिंग'
     ]
   },
   swollen_nodes: {
     en: ['swollen lymph nodes', 'swollen nodes', 'lumps in neck', 'swollen glands', 'neck swelling', 'armpit lump', 'groin swelling'],
     hi: [
       'gale me gaanth', 'gale me ganth', 'gale me sujan', 'sujan', 'ganth', 'gaanth', 'gilti', 'gilati', 'lump', 'neck swelling',
-      'गले में गांठ', 'गांठ', 'सूजन', 'गिल्टी', 'गले में सूजन'
+      'गले में गांठ', 'गांठ', 'सूजन', 'गिल्टी', 'गले में सूजन', 'लिम्फ नोड', 'नोड्स'
     ]
   },
   frequent_infections: {
     en: ['frequent infection', 'frequent infections', 'recurrent infection', 'often sick', 'low immunity', 'getting sick often', 'repeated fever'],
     hi: [
       'baar baar bimar', 'bar bar bimar', 'baar baar infection', 'jaldi bimar', 'sardi jukham', 'infection', 'bimar padna',
-      'बार-बार बीमार', 'संक्रमण', 'बार-बार संक्रमण', 'कम रोग प्रतिरोधक क्षमता'
+      'बार-बार बीमार', 'संक्रमण', 'बार-बार संक्रमण', 'कम रोग प्रतिरोधक क्षमता', 'इन्फेक्शन', 'इंफेक्शन'
     ]
   },
   easy_bruising: {
     en: ['easy bruising', 'bruising easily', 'bruises', 'bleeding gums', 'nose bleed', 'purple spots', 'petechiae', 'blood spots'],
     hi: [
       'neel padna', 'neel pad gaya', 'neela nishan', 'khun behna', 'khoon nikalna', 'chot lagte hi neel', 'bruise', 'neel',
-      'नील पड़ना', 'खून बहना', 'नीले निशान', 'मसूड़ों से खून'
+      'नील पड़ना', 'खून बहना', 'नीले निशान', 'मसूड़ों से खून', 'ब्रूजिंग', 'ब्लीडिंग'
     ]
   }
 };

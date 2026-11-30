@@ -30,7 +30,8 @@ app.use(cors({
   origin: '*', // Allow connections from frontend Vite dev server or production host
   credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '12mb' }));
+app.use(express.urlencoded({ extended: true, limit: '12mb' }));
 const logger = require('./src/utils/logger');
 app.use((req, res, next) => {
   logger.info('REQUEST', `${req.method} ${req.url}`);

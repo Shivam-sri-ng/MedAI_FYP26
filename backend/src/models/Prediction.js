@@ -16,7 +16,8 @@ const predictionSchema = new mongoose.Schema(
       night_sweats: { type: Number, default: 0 },
       swollen_nodes: { type: Number, default: 0 },
       frequent_infections: { type: Number, default: 0 },
-      easy_bruising: { type: Number, default: 0 }
+      easy_bruising: { type: Number, default: 0 },
+      rawTranscript: { type: String, default: '' }
     },
     prediction: {
       type: String,
@@ -24,13 +25,13 @@ const predictionSchema = new mongoose.Schema(
     },
     riskLevel: {
       type: String,
-      enum: ['LOW', 'MEDIUM', 'HIGH'],
+      enum: ['LOW', 'MEDIUM', 'HIGH', 'EMERGENCY', 'URGENT', 'ROUTINE', 'SELF_CARE'],
       required: true,
       index: true
     },
     probability: {
       type: Number,
-      required: true
+      default: null
     },
     modelUsed: {
       type: String,
@@ -39,7 +40,25 @@ const predictionSchema = new mongoose.Schema(
     recommendedSpecialization: {
       type: String,
       required: true,
-      enum: ['Hematologist', 'Oncologist', 'Pathologist', 'General Physician']
+      enum: [
+        'General Physician',
+        'Hematologist',
+        'Oncologist',
+        'Pathologist',
+        'Cardiologist',
+        'Pulmonologist',
+        'Neurologist',
+        'Orthopedic',
+        'Dermatologist'
+      ]
+    },
+    doctorTier: {
+      type: String,
+      default: 'Primary Care Physician'
+    },
+    levelReasoning: {
+      type: String,
+      default: ''
     },
     disclaimer: {
       type: String,

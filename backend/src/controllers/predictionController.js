@@ -2,13 +2,19 @@ const Prediction = require('../models/Prediction');
 const Patient = require('../models/Patient');
 const { isMongoActive } = require('../config/db');
 const embeddedStore = require('../config/embeddedStore');
-const { getMLPrediction, evaluateEmbeddedMLModel } = require('../services/predictionService');
+const { getMLPrediction, evaluateEmbeddedMLModel, transcribeAudioViaMLService } = require('../services/predictionService');
 const {
   getRecommendedDoctorsList,
   mapToMedicalSpecialty,
-  determineRecommendedSpecialization
+  determineRecommendedSpecialization,
+  getSecondarySpecialtyForLevel
 } = require('../services/doctorService');
-const { analyzeSymptomsWithRealAI } = require('../services/aiService');
+const {
+  analyzeSymptomsWithRealAI,
+  analyzeVoiceAudioWithRealAI,
+  getDefaultDoctorTierForLevel,
+  normalizeRiskLevel
+} = require('../services/aiService');
 const { screenEmergencyTriage } = require('../services/emergencyTriageService');
 const {
   extractSymptomsFromSpeech,
@@ -64,7 +70,7 @@ const createPrediction = async (req, res) => {
       mlResult = await getMLPrediction(symptoms);
       modelUsed = mlResult.modelUsed;
       riskLevel = triage.isEmergency ? 'HIGH' : mlResult.riskLevel;
-      recommendedSpecialty = determineRecommendedSpecialization(riskLevel);
+      recommendedSpecialty = determineRecommendedSpecialization(riskLevel, symptoms);
       summaryText = mlResult.prediction;
     } catch (mlErr) {
       // If ML service is offline, check if real AI provider is configured
@@ -76,15 +82,15 @@ const createPrediction = async (req, res) => {
             'en'
           );
           modelUsed = aiOutput.provider;
-          riskLevel = triage.isEmergency ? 'HIGH' : aiOutput.triageLevel;
-          recommendedSpecialty = aiOutput.recommendedSpecialty;
+          riskLevel = triage.isEmergency ? 'HIGH' : normalizeRiskLevel(aiOutput.riskLevel, aiOutput.triageLevel);
+          recommendedSpecialty = mapToMedicalSpecialty(aiOutput.recommendedSpecialty);
           summaryText = aiOutput.summary;
         } catch (aiErr) {
           logger.warn('PREDICTION', `Real AI fallback failed (${aiErr.message}), falling back to embedded Scikit-Learn model.`);
           mlResult = evaluateEmbeddedMLModel(symptoms);
           modelUsed = mlResult.modelUsed;
           riskLevel = triage.isEmergency ? 'HIGH' : mlResult.riskLevel;
-          recommendedSpecialty = determineRecommendedSpecialization(riskLevel);
+          recommendedSpecialty = determineRecommendedSpecialization(riskLevel, symptoms);
           summaryText = mlResult.prediction;
         }
       } else {
@@ -93,10 +99,14 @@ const createPrediction = async (req, res) => {
         mlResult = evaluateEmbeddedMLModel(symptoms);
         modelUsed = mlResult.modelUsed;
         riskLevel = triage.isEmergency ? 'HIGH' : mlResult.riskLevel;
-        recommendedSpecialty = determineRecommendedSpecialization(riskLevel);
+        recommendedSpecialty = determineRecommendedSpecialization(riskLevel, symptoms);
         summaryText = mlResult.prediction;
       }
     }
+
+    const doctorTier = getDefaultDoctorTierForLevel(riskLevel);
+    const levelReasoning = `Evaluated as ${riskLevel} risk tier -> routed to ${recommendedSpecialty} (${doctorTier}).`;
+    const secondarySpecialty = getSecondarySpecialtyForLevel(recommendedSpecialty, riskLevel);
 
     let predictionDoc = null;
 
@@ -115,6 +125,8 @@ const createPrediction = async (req, res) => {
           probability: mlResult ? mlResult.probability : null,
           modelUsed,
           recommendedSpecialization: recommendedSpecialty,
+          doctorTier,
+          levelReasoning,
           disclaimer:
             'This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.'
         });
@@ -138,6 +150,8 @@ const createPrediction = async (req, res) => {
           probability: mlResult ? mlResult.probability : null,
           modelUsed,
           recommendedSpecialization: recommendedSpecialty,
+          doctorTier,
+          levelReasoning,
           disclaimer:
             'This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.'
         });
@@ -152,15 +166,19 @@ const createPrediction = async (req, res) => {
         probability: mlResult ? mlResult.probability : null,
         modelUsed,
         recommendedSpecialization: recommendedSpecialty,
+        doctorTier,
+        levelReasoning,
         disclaimer:
           'This AI-based preliminary evaluation is NOT a confirmed medical diagnosis. Please consult a qualified specialist for clinical validation.',
         createdAt: new Date().toISOString()
       };
     }
 
-    // Recommended verified doctors within 50 km
+    // Recommended verified doctors ranked by level & within 50 km
     const recommendedDoctors = await getRecommendedDoctorsList({
       specialization: recommendedSpecialty,
+      secondarySpecialty,
+      riskLevel,
       userLat,
       userLng,
       manualLocation: location,
@@ -267,13 +285,71 @@ const getPredictionById = async (req, res) => {
 // @access  Public / Authenticated
 const analyzeVoiceSymptoms = async (req, res) => {
   try {
-    const speechText = req.body.speechText || req.body.transcript;
+    let speechText = req.body.speechText || req.body.transcript || '';
+    const audioBase64 = req.body.audioBase64 || null;
+    const audioMimeType = req.body.audioMimeType || 'audio/webm';
+    const clientHumanVoiceDetected = req.body.humanVoiceDetected;
     let { language = 'auto', userLat = null, userLng = null, location = null } = req.body;
+
+    if ((!speechText || typeof speechText !== 'string' || !speechText.trim()) && !audioBase64) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide patient speech audio or symptom text (Hindi or English)'
+      });
+    }
+
+    let aiResult = null;
+
+    // 1. If raw human voice audio was captured, try Gemini Multimodal Audio first, then ML Service /transcribe WAV fallback
+    if (audioBase64) {
+      try {
+        aiResult = await analyzeVoiceAudioWithRealAI(audioBase64, audioMimeType, language, speechText);
+        if (aiResult.isHumanVoiceDetected === false) {
+          return res.status(422).json({
+            success: false,
+            code: 'NO_HUMAN_VOICE_DETECTED',
+            isHumanVoiceDetected: false,
+            voiceTone: aiResult.voiceTone || 'non_human_or_unclear',
+            message: 'No clear human voice detected in the audio. Please speak your symptoms clearly into the microphone.'
+          });
+        }
+        if (aiResult.transcript && !speechText.trim()) {
+          speechText = aiResult.transcript;
+        }
+        if (aiResult.detectedLanguage && (language === 'auto' || !language)) {
+          language = aiResult.detectedLanguage;
+        }
+      } catch (audioErr) {
+        logger.warn('VOICE_AI', `Multimodal audio AI unavailable (${audioErr.message}); trying Python WAV transcription.`);
+        if (!speechText.trim()) {
+          try {
+            const sttRes = await transcribeAudioViaMLService(audioBase64, language);
+            if (sttRes && sttRes.transcript) {
+              speechText = sttRes.transcript;
+              if (sttRes.language && (language === 'auto' || !language)) {
+                language = sttRes.language;
+              }
+              logger.info('VOICE_AI', `WAV Audio transcribed via ML service (${sttRes.engine}): "${speechText}"`);
+            }
+          } catch (sttErr) {
+            logger.warn('VOICE_AI', `WAV transcription failed: ${sttErr.message}`);
+            if (sttErr.code === 'NO_SPEECH_RECOGNIZED') {
+              return res.status(422).json({
+                success: false,
+                code: 'NO_SPEECH_RECOGNIZED',
+                message: 'Audio received, lekin clear words samajh nahi aaye. Kripya mic ke paas thoda zor aur saaf bolein.'
+              });
+            }
+          }
+        }
+      }
+    }
 
     if (!speechText || typeof speechText !== 'string' || !speechText.trim()) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide patient speech or text (Hindi or English)'
+        code: 'NO_SPEECH_TRANSCRIPT',
+        message: 'Could not detect clear spoken words. Please speak again or type your symptoms.'
       });
     }
 
@@ -295,11 +371,12 @@ const analyzeVoiceSymptoms = async (req, res) => {
     logger.info('VOICE_AI', 'Voice symptom transcript received', {
       textLength: speechText.length,
       language,
-      autoDetected: req.body.language === 'auto' || !req.body.language,
+      hasAudioPayload: Boolean(audioBase64),
+      clientHumanVoiceDetected: Boolean(clientHumanVoiceDetected),
       hasUserCoords: userLat !== null && userLng !== null
     });
 
-    // 1. Immediate Rules-Based Emergency Clinical Triage
+    // 2. Immediate Rules-Based Emergency Clinical Triage
     const triageResult = screenEmergencyTriage(speechText);
     if (triageResult.isEmergency) {
       logger.warn('TRIAGE', 'Emergency red flags detected in patient transcript', {
@@ -307,64 +384,101 @@ const analyzeVoiceSymptoms = async (req, res) => {
       });
     }
 
-    // 2. Real AI Service Analysis (Gemini / OpenAI) with automatic Bilingual NLP + Scikit-Learn fallback
-    let aiResult = null;
-    try {
-      aiResult = await analyzeSymptomsWithRealAI(speechText, language);
-    } catch (aiError) {
-      logger.warn('VOICE_AI', `Real AI service unavailable (${aiError.message}). Seamlessly engaging local bilingual NLP & ML inference pipeline.`);
-
-      // Extract clinical symptoms directly from Hindi / English / Hinglish speech text
-      const nlpResult = extractSymptomsFromSpeech(speechText);
-      const activeSymptoms = nlpResult.symptoms;
-      const detectedSymptoms = nlpResult.detectedList;
-
-      // Evaluate risk via ML microservice or local embedded Scikit-Learn Logistic Regression
-      let mlOutput = null;
+    // 3. Real AI Text Analysis (Gemini / OpenAI) if not already evaluated via Audio, with Level-Aware Local Fallback
+    if (!aiResult) {
       try {
-        mlOutput = await getMLPrediction(activeSymptoms);
-      } catch (mlErr) {
-        mlOutput = evaluateEmbeddedMLModel(activeSymptoms);
+        aiResult = await analyzeSymptomsWithRealAI(speechText, language);
+      } catch (aiError) {
+        logger.warn('VOICE_AI', `Real AI service unavailable (${aiError.message}). Engaging level-aware bilingual NLP & ML pipeline.`);
+
+        const nlpResult = extractSymptomsFromSpeech(speechText);
+        const activeSymptoms = nlpResult.symptoms;
+        const detectedSymptoms = nlpResult.detectedList;
+        const domainCues = nlpResult.domainCues || [];
+
+        let mlOutput = null;
+        try {
+          mlOutput = await getMLPrediction(activeSymptoms);
+        } catch (mlErr) {
+          mlOutput = evaluateEmbeddedMLModel(activeSymptoms);
+        }
+
+        // Determine level dynamically from emergency triage, ML risk, severity keywords, and domain cues
+        const hasSeverityCue = /\b(severe|extreme|intense|unbearable|continuous|persistent|days|weeks|bahut|tez|zyada|lagatar|gambhir|तेज|बहुत|लगातार|गंभीर)\b/i.test(speechText);
+        let computedRisk = triageResult.isEmergency ? 'EMERGENCY' : mlOutput.riskLevel;
+
+        if (!triageResult.isEmergency && computedRisk === 'LOW' && domainCues.length > 0) {
+          computedRisk = hasSeverityCue || domainCues.length >= 2 ? 'HIGH' : 'MEDIUM';
+        }
+
+        const targetSpecialty = determineRecommendedSpecialization(computedRisk, speechText);
+        const secondarySpecialty = getSecondarySpecialtyForLevel(targetSpecialty, computedRisk);
+        const doctorTier = getDefaultDoctorTierForLevel(computedRisk);
+        const combinedSymptoms = [
+          ...detectedSymptoms,
+          ...domainCues.map((c) => c.phrase)
+        ];
+
+        const bilingualSummary = generateBilingualSummary(
+          computedRisk,
+          targetSpecialty,
+          combinedSymptoms,
+          language
+        );
+
+        const detectedLabel = combinedSymptoms.length > 0
+          ? combinedSymptoms.map((s) => s.replace(/_/g, ' ')).join(', ')
+          : 'general clinical observations';
+
+        const levelReasoning = language === 'hi'
+          ? `${computedRisk} स्तर के लक्षणों के आधार पर ${targetSpecialty} (${doctorTier}) की अनुशंसा की गई है।`
+          : `Classified as ${computedRisk} clinical tier based on reported symptoms, routing to ${targetSpecialty} (${doctorTier}).`;
+
+        aiResult = {
+          isHumanVoiceDetected: clientHumanVoiceDetected !== false,
+          voiceTone: triageResult.isEmergency ? 'distressed' : (hasSeverityCue ? 'mild_discomfort' : 'calm'),
+          transcript: speechText,
+          summary: language === 'hi'
+            ? `पहचाने गए लक्षण: ${detectedLabel}। AI जोखिम स्तर: ${computedRisk}।`
+            : `Detected clinical symptoms: ${detectedLabel}. Risk indication: ${computedRisk}.`,
+          triageLevel: triageResult.isEmergency ? 'EMERGENCY' : (computedRisk === 'HIGH' ? 'URGENT' : computedRisk === 'MEDIUM' ? 'ROUTINE' : 'SELF_CARE'),
+          riskLevel: computedRisk,
+          emergencyWarning: Boolean(triageResult.isEmergency),
+          emergencyDetails: triageResult.immediateAction || null,
+          recommendedSpecialty: targetSpecialty,
+          secondarySpecialty,
+          doctorTier,
+          levelReasoning,
+          clinicalGuidance: language === 'hi'
+            ? `आपके ${computedRisk} स्तर के लक्षणों के आधार पर ${targetSpecialty} (${doctorTier}) से परामर्श लेने की सलाह दी जाती है।`
+            : `Based on your ${computedRisk} level symptoms, consultation with a ${targetSpecialty} (${doctorTier}) is recommended.`,
+          potentialConcernAreas: combinedSymptoms.map((s) => s.replace(/_/g, ' ')),
+          warningSignsToMonitor: ['Persistent high fever over 102°F', 'Severe fatigue or dizziness', 'Chest pain, breathing difficulty, or unexplained bleeding'],
+          bilingualVoiceText: bilingualSummary.voiceText,
+          disclaimer: 'This evaluation is generated using the level-aware Scikit-Learn ML & Bilingual NLP pipeline. It provides preliminary clinical decision support and is not a certified medical diagnosis.',
+          provider: `${mlOutput.modelUsed || 'Logistic Regression'} (Level-Aware Bilingual NLP)`
+        };
       }
-
-      const riskLevel = triageResult.isEmergency ? 'HIGH' : mlOutput.riskLevel;
-      const targetSpecialty = determineRecommendedSpecialization(riskLevel);
-      const bilingualSummary = generateBilingualSummary(
-        riskLevel,
-        targetSpecialty,
-        detectedSymptoms,
-        language
-      );
-
-      const detectedLabel = detectedSymptoms.length > 0
-        ? detectedSymptoms.map((s) => s.replace(/_/g, ' ')).join(', ')
-        : 'general clinical observations';
-
-      aiResult = {
-        summary: language === 'hi'
-          ? `पहचाने गए लक्षण: ${detectedLabel}। AI जोखिम स्तर: ${riskLevel}।`
-          : `Detected clinical symptoms: ${detectedLabel}. Risk indication: ${riskLevel}.`,
-        triageLevel: triageResult.isEmergency ? 'EMERGENCY' : riskLevel,
-        emergencyWarning: Boolean(triageResult.isEmergency),
-        emergencyDetails: triageResult.immediateAction || null,
-        recommendedSpecialty: targetSpecialty,
-        clinicalGuidance: language === 'hi'
-          ? `आपके लक्षणों के आधार पर ${targetSpecialty} से परामर्श लेने की सलाह दी जाती है। कृपया अधिक विश्राम करें और पानी पिएं।`
-          : `Based on your reported symptoms, clinical consultation with a ${targetSpecialty} is recommended for comprehensive assessment.`,
-        potentialConcernAreas: detectedSymptoms.map((s) => s.replace(/_/g, ' ')),
-        warningSignsToMonitor: ['Persistent high fever over 102°F', 'Severe fatigue', 'Unexplained bruising or bleeding'],
-        bilingualVoiceText: bilingualSummary.voiceText,
-        disclaimer: 'This evaluation is generated using the trained Scikit-Learn ML pipeline with bilingual NLP symptom extraction. It provides preliminary clinical decision support and is not a certified medical diagnosis.',
-        provider: `${mlOutput.modelUsed || 'Logistic Regression'} (Bilingual NLP Engine)`
-      };
     }
 
-    // 3. Recommended Specialty Mapping
-    const targetSpecialty = mapToMedicalSpecialty(aiResult.recommendedSpecialty);
+    // 4. Normalize Risk Level, Specialization & Doctor Tier
+    const effectiveRiskLevel = triageResult.isEmergency
+      ? 'EMERGENCY'
+      : normalizeRiskLevel(aiResult.riskLevel, aiResult.triageLevel);
+    const targetSpecialty = aiResult.recommendedSpecialty
+      ? mapToMedicalSpecialty(aiResult.recommendedSpecialty)
+      : determineRecommendedSpecialization(effectiveRiskLevel, speechText);
+    const secondarySpecialty = aiResult.secondarySpecialty
+      ? mapToMedicalSpecialty(aiResult.secondarySpecialty)
+      : getSecondarySpecialtyForLevel(targetSpecialty, effectiveRiskLevel);
+    const doctorTier = aiResult.doctorTier || getDefaultDoctorTierForLevel(effectiveRiskLevel);
+    const levelReasoning = aiResult.levelReasoning || `Classified as ${effectiveRiskLevel} level -> ${targetSpecialty} (${doctorTier}).`;
 
-    // 4. Fetch Verified Doctors within 50 km (50,000 metres)
+    // 5. Predict & Rank Verified Doctors strictly by Level, Specialization, Seniority & Proximity
     const recommendedDoctors = await getRecommendedDoctorsList({
       specialization: targetSpecialty,
+      secondarySpecialty,
+      riskLevel: effectiveRiskLevel,
       userLat,
       userLng,
       manualLocation: location,
@@ -373,15 +487,17 @@ const analyzeVoiceSymptoms = async (req, res) => {
 
     let savedRecord = null;
 
-    // 5. If user is logged in as patient, persist record
+    // 6. If user is logged in as patient, persist record
     if (req.user && req.user.role === 'PATIENT') {
       const predData = {
         symptoms: { rawTranscript: speechText },
         prediction: aiResult.summary,
-        riskLevel: triageResult.isEmergency ? 'HIGH' : aiResult.triageLevel,
-        probability: null, // We do NOT invent false probabilities
+        riskLevel: effectiveRiskLevel,
+        probability: null,
         modelUsed: aiResult.provider,
         recommendedSpecialization: targetSpecialty,
+        doctorTier,
+        levelReasoning,
         disclaimer: aiResult.disclaimer
       };
 
@@ -415,32 +531,43 @@ const analyzeVoiceSymptoms = async (req, res) => {
     // Structured, validated response matching frontend components
     return res.status(200).json({
       success: true,
-      message: 'Voice symptoms processed and analyzed with real AI',
+      message: 'Voice symptoms processed and analyzed with level-aware AI',
       data: {
         speechText,
+        transcript: aiResult.transcript || speechText,
         language,
+        isHumanVoiceDetected: aiResult.isHumanVoiceDetected !== false,
+        voiceTone: aiResult.voiceTone || (clientHumanVoiceDetected ? 'human_speech' : 'text_only'),
         isEmergency: triageResult.isEmergency || aiResult.emergencyWarning,
         emergencyNotice: triageResult.emergencyNotice || (aiResult.emergencyWarning ? 'Urgent clinical evaluation recommended' : null),
         immediateAction: triageResult.immediateAction || aiResult.emergencyDetails || null,
         emergencyContacts: triageResult.emergencyContacts || null,
         detectedSymptoms: aiResult.potentialConcernAreas || [],
-        riskLevel: triageResult.isEmergency ? 'HIGH' : aiResult.triageLevel,
+        riskLevel: effectiveRiskLevel,
+        triageLevel: triageResult.isEmergency ? 'EMERGENCY' : aiResult.triageLevel,
         prediction: aiResult.summary,
         probability: null,
         modelUsed: aiResult.provider,
         recommendedSpecialization: targetSpecialty,
+        secondarySpecialization: secondarySpecialty,
+        doctorTier,
+        levelReasoning,
         bilingualSummary: {
-          title: `AI Health Evaluation: ${triageResult.isEmergency ? 'EMERGENCY' : aiResult.triageLevel} TIER`,
+          title: `AI Health Evaluation: ${effectiveRiskLevel} TIER`,
           voiceText: aiResult.bilingualVoiceText || aiResult.summary,
           advice: aiResult.clinicalGuidance
         },
         aiAnalysis: {
           summary: aiResult.summary,
           triageLevel: triageResult.isEmergency ? 'EMERGENCY' : aiResult.triageLevel,
+          riskLevel: effectiveRiskLevel,
           clinicalGuidance: aiResult.clinicalGuidance,
           potentialConcernAreas: aiResult.potentialConcernAreas,
           warningSignsToMonitor: aiResult.warningSignsToMonitor,
           recommendedSpecialty: targetSpecialty,
+          secondarySpecialty,
+          doctorTier,
+          levelReasoning,
           disclaimer: aiResult.disclaimer,
           provider: aiResult.provider,
           processingTimeMs: aiResult.processingTimeMs

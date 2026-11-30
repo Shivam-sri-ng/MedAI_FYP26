@@ -222,7 +222,9 @@ const PredictionResult = () => {
             Submitted Symptoms Evaluated
           </span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            {Object.entries(prediction.symptoms).map(([key, val]) => (
+            {Object.entries(prediction.symptoms)
+              .filter(([key]) => key !== 'rawTranscript')
+              .map(([key, val]) => (
               <span
                 key={key}
                 style={{
@@ -249,8 +251,24 @@ const PredictionResult = () => {
             <h2 style={{ fontSize: '1.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Stethoscope size={26} color="var(--primary)" /> Recommended Specialist: {prediction.recommendedSpecialization}
             </h2>
+            {prediction.doctorTier && (
+              <span style={{
+                display: 'inline-block',
+                marginTop: '0.3rem',
+                marginBottom: '0.35rem',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.65rem',
+                borderRadius: '999px',
+                background: '#eef2ff',
+                color: '#4338ca',
+                border: '1px solid #c7d2fe'
+              }}>
+                Doctor Tier: {prediction.doctorTier}
+              </span>
+            )}
             <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem' }}>
-              Based on your preliminary {prediction.riskLevel} risk assessment, the following practitioners are recommended for immediate clinical evaluation.
+              {prediction.levelReasoning || `Based on your preliminary ${prediction.riskLevel} risk assessment, the following practitioners are recommended for clinical evaluation.`}
             </p>
           </div>
           <Link to="/doctors" className="btn btn-secondary btn-sm">

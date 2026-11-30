@@ -49,8 +49,17 @@ const detectLanguage = (text) => {
 const VoiceAssistant = () => {
   const { isAuthenticated, user } = useAuth();
   const [detectedLanguage, setDetectedLanguage] = useState('auto'); // 'auto', 'hi', or 'en'
+  const [speechLang, setSpeechLang] = useState('hi-IN'); // 'hi-IN' or 'en-IN'
   const [isListening, setIsListening] = useState(false);
   const [voiceDetected, setVoiceDetected] = useState(false);
+  const [humanVoiceActive, setHumanVoiceActive] = useState(false);
+  const [voiceEnergy, setVoiceEnergy] = useState(0);
+  const [exclusiveSpeechMode, setExclusiveSpeechMode] = useState(false);
+  const [micWarning, setMicWarning] = useState('');
+  const [audioDevices, setAudioDevices] = useState([]);
+  const [selectedMicId, setSelectedMicId] = useState('');
+  const [autoAnalyzeEnabled, setAutoAnalyzeEnabled] = useState(true);
+  const [hasRecordedAudio, setHasRecordedAudio] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
@@ -78,6 +87,22 @@ const VoiceAssistant = () => {
   const isListeningRef = useRef(false);
   const sessionAccumulatorRef = useRef('');
   const currentFinalRef = useRef('');
+  const audioStreamRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const recordedBlobRef = useRef(null);
+  const vadRafRef = useRef(null);
+  const hadHumanSpeechRef = useRef(false);
+  const manualMicOverrideRef = useRef(false);
+  const autoSubmitTimerRef = useRef(null);
+  const noResultTimerRef = useRef(null);
+  const latestTranscriptRef = useRef('');
+  const analyzingRef = useRef(false);
+  const pcmChunksRef = useRef([]);
+  const pcmSampleRateRef = useRef(44100);
+  const scriptProcessorRef = useRef(null);
+  const autoAnalyzeEnabledRef = useRef(true);
 
   // Master List of Uttar Pradesh Cities & Healthcare Hubs for instant offline GPS matching
   const UP_DISTRICTS = [
@@ -223,12 +248,63 @@ const VoiceAssistant = () => {
     }
   }, []);
 
-  // Clean up recognition & speech synthesis on unmount
+  useEffect(() => {
+    autoAnalyzeEnabledRef.current = autoAnalyzeEnabled;
+  }, [autoAnalyzeEnabled]);
+
+  const isBluetoothOrHeadset = (label = '') =>
+    /(bluetooth|headset|hands-free|airpods|buds|earbuds|neckband|wireless|jbl|boat|oneplus|realme|sony|bose|bt\b)/i.test(
+      label
+    );
+
+  const pickPreferredBluetoothMic = (mics = []) => {
+    const btMatches = mics.filter((m) => isBluetoothOrHeadset(m.label));
+    if (btMatches.length === 0) return null;
+    // Prefer direct hardware deviceId over 'default' / 'communications' aliases
+    return (
+      btMatches.find((m) => m.deviceId && m.deviceId !== 'default' && m.deviceId !== 'communications') ||
+      btMatches[0]
+    );
+  };
+
+  // Enumerate microphones and automatically select Bluetooth / Headset mic when connected
+  const refreshAudioDevices = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return null;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const mics = devices.filter((d) => d.kind === 'audioinput');
+      setAudioDevices(mics);
+
+      if (!manualMicOverrideRef.current && mics.length > 0) {
+        const btMic = pickPreferredBluetoothMic(mics);
+        if (btMic && btMic.deviceId) {
+          setSelectedMicId(btMic.deviceId);
+          return btMic.deviceId;
+        }
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    refreshAudioDevices();
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', refreshAudioDevices);
+      return () => navigator.mediaDevices.removeEventListener('devicechange', refreshAudioDevices);
+    }
+  }, []);
+
+  // Clean up recognition, timers, VAD monitor & speech synthesis on unmount
   useEffect(() => {
     return () => {
       isListeningRef.current = false;
+      if (autoSubmitTimerRef.current) clearTimeout(autoSubmitTimerRef.current);
+      if (noResultTimerRef.current) clearTimeout(noResultTimerRef.current);
+      stopHumanVoiceMonitor();
       if (recognitionRef.current) {
-        try { recognitionRef.current.abort(); } catch (e) {}
+        try { recognitionRef.current.abort(); } catch (e) { }
       }
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
@@ -236,77 +312,340 @@ const VoiceAssistant = () => {
     };
   }, []);
 
-  // Bulletproof Merged Speech Recognition Starter with Non-Locking Mic Check & Continuous Listening
-  const startRecognition = async () => {
+  // Encode captured Float32 PCM audio frames into a lightweight 16 kHz mono 16-bit WAV Base64 string
+  const encodePcmWavBase64 = (chunks, inputSampleRate) => {
+    if (!chunks || chunks.length === 0) return null;
+    let totalLength = 0;
+    for (let i = 0; i < chunks.length; i++) totalLength += chunks[i].length;
+    if (totalLength < inputSampleRate * 0.25) return null; // ignore <250ms clips
+
+    const merged = new Float32Array(totalLength);
+    let offset = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      merged.set(chunks[i], offset);
+      offset += chunks[i].length;
+    }
+
+    // Downsample to 16 kHz mono for fast, crisp speech transcription
+    const targetRate = 16000;
+    let samples = merged;
+    if (inputSampleRate > targetRate) {
+      const ratio = inputSampleRate / targetRate;
+      const newLen = Math.round(merged.length / ratio);
+      samples = new Float32Array(newLen);
+      for (let i = 0; i < newLen; i++) {
+        const idx = Math.min(merged.length - 1, Math.floor(i * ratio));
+        samples[i] = merged[idx];
+      }
+    }
+
+    // Normalize soft Bluetooth/laptop mic levels up safely without clipping
+    let peak = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const abs = Math.abs(samples[i]);
+      if (abs > peak) peak = abs;
+    }
+    const gain = peak > 0.005 && peak < 0.7 ? Math.min(8, 0.7 / peak) : 1;
+
+    const buffer = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buffer);
+    const writeStr = (pos, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i));
+    };
+
+    const actualRate = inputSampleRate > targetRate ? targetRate : inputSampleRate;
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + samples.length * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, actualRate, true);
+    view.setUint32(28, actualRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, samples.length * 2, true);
+
+    let bytePos = 44;
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i] * gain));
+      view.setInt16(bytePos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      bytePos += 2;
+    }
+
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return `data:audio/wav;base64,${btoa(binary)}`;
+  };
+
+  // Real-time Human Voice Activity Detection (Time-domain RMS + 85 Hz - 3000 Hz) + PCM WAV Capture
+  const stopHumanVoiceMonitor = () => {
+    if (vadRafRef.current) {
+      cancelAnimationFrame(vadRafRef.current);
+      vadRafRef.current = null;
+    }
+    if (scriptProcessorRef.current) {
+      try { scriptProcessorRef.current.disconnect(); } catch (e) { }
+      scriptProcessorRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (e) { }
+    }
+    if (audioContextRef.current) {
+      try { audioContextRef.current.close(); } catch (e) { }
+      audioContextRef.current = null;
+    }
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+    setHumanVoiceActive(false);
+    setVoiceEnergy(0);
+  };
+
+  const startHumanVoiceMonitor = async (stream, preCreatedCtx = null) => {
+    audioStreamRef.current = stream;
+    pcmChunksRef.current = [];
+    audioChunksRef.current = [];
+    recordedBlobRef.current = null;
+    setHasRecordedAudio(false);
+    setMicWarning('');
+    setExclusiveSpeechMode(false);
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      const ctx = preCreatedCtx || new AudioCtx();
+      audioContextRef.current = ctx;
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      pcmSampleRateRef.current = ctx.sampleRate || 44100;
+
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.65;
+
+      // Capture raw PCM float audio directly from the auto-selected Bluetooth / active microphone
+      const processor = ctx.createScriptProcessor(4096, 1, 1);
+      scriptProcessorRef.current = processor;
+      processor.onaudioprocess = (ev) => {
+        if (!isListeningRef.current) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        pcmChunksRef.current.push(new Float32Array(input));
+      };
+
+      // Connect through a zero-gain sink so Chrome always pulls live audio frames without echo
+      const silentGain = ctx.createGain();
+      silentGain.gain.value = 0;
+      source.connect(analyser);
+      analyser.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(ctx.destination);
+
+      const freqData = new Uint8Array(analyser.frequencyBinCount);
+      const timeData = new Uint8Array(analyser.fftSize);
+      const binHz = ctx.sampleRate / analyser.fftSize;
+      const lowVoiceBin = Math.max(1, Math.floor(85 / binHz));
+      const highVoiceBin = Math.min(freqData.length - 1, Math.ceil(3000 / binHz));
+
+      let speechFrames = 0;
+      let silenceAfterSpeechFrames = 0;
+      let flatZeroFrames = 0;
+      let warnedZero = false;
+      let autoSubmitted = false;
+
+      const tick = () => {
+        if (!isListeningRef.current || !audioContextRef.current) return;
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+
+        let sqSum = 0;
+        let maxDev = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const centered = (timeData[i] - 128) / 128;
+          sqSum += centered * centered;
+          const absDev = Math.abs(timeData[i] - 128);
+          if (absDev > maxDev) maxDev = absDev;
+        }
+        const rms = Math.sqrt(sqSum / timeData.length);
+
+        const vocalBins = [];
+        let vocalPeak = 0;
+        for (let i = lowVoiceBin; i <= highVoiceBin; i++) {
+          const val = freqData[i];
+          vocalBins.push(val);
+          if (val > vocalPeak) vocalPeak = val;
+        }
+        vocalBins.sort((a, b) => b - a);
+        const topCount = Math.min(10, vocalBins.length || 1);
+        let topSum = 0;
+        for (let j = 0; j < topCount; j++) topSum += vocalBins[j];
+        const topHarmonicAvg = topSum / topCount;
+
+        if (maxDev === 0 && vocalPeak === 0) {
+          flatZeroFrames += 1;
+          if (!warnedZero && flatZeroFrames > 220 && !hadHumanSpeechRef.current) {
+            warnedZero = true;
+            setMicWarning(
+              'Microphone signal is 0%. Please unmute your mic or pick another input device below.'
+            );
+          }
+        } else {
+          flatZeroFrames = 0;
+          if (warnedZero) {
+            warnedZero = false;
+            setMicWarning('');
+          }
+        }
+
+        const normalizedLevel = Math.min(
+          100,
+          Math.round(Math.max(rms * 480, (topHarmonicAvg / 55) * 100))
+        );
+        setVoiceEnergy(normalizedLevel);
+
+        const isSpeechNow = rms > 0.009 || topHarmonicAvg > 13 || vocalPeak > 26;
+        if (isSpeechNow) {
+          speechFrames += 1;
+          silenceAfterSpeechFrames = 0;
+          hadHumanSpeechRef.current = true;
+          setHasRecordedAudio(true);
+          setHumanVoiceActive(true);
+          setVoiceDetected(true);
+        } else {
+          if (speechFrames >= 12) {
+            silenceAfterSpeechFrames += 1;
+          }
+          if (silenceAfterSpeechFrames > 18) {
+            setHumanVoiceActive(false);
+          }
+          // Auto-submit ~1.6s after user stops speaking!
+          if (
+            autoAnalyzeEnabledRef.current &&
+            !autoSubmitted &&
+            !analyzingRef.current &&
+            speechFrames >= 18 &&
+            silenceAfterSpeechFrames >= 95
+          ) {
+            autoSubmitted = true;
+            handleAnalyze(latestTranscriptRef.current || undefined);
+            return;
+          }
+        }
+
+        vadRafRef.current = requestAnimationFrame(tick);
+      };
+
+      vadRafRef.current = requestAnimationFrame(tick);
+    } catch (vadErr) {
+      console.warn('Human VAD monitor skipped:', vadErr);
+    }
+  };
+
+  // Speech + Direct Bluetooth PCM WAV Capture Starter
+  const startRecognition = async (preCreatedCtx = null, langOverride = null) => {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!SpeechRecognition) {
-      setError(
-        'Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge, or click a symptom prompt below.'
-      );
-      isListeningRef.current = false;
-      setIsListening(false);
-      return;
-    }
+    hadHumanSpeechRef.current = false;
+    setMicWarning('');
+    if (autoSubmitTimerRef.current) clearTimeout(autoSubmitTimerRef.current);
+    if (noResultTimerRef.current) clearTimeout(noResultTimerRef.current);
 
-    // 1. Explicitly prompt / verify microphone access via getUserMedia and immediately release tracks
+    let activeDeviceId = selectedMicId;
+
+    // 1. Acquire microphone directly (disable Chrome echoCancellation/noiseSuppression so Bluetooth HFP stays loud!)
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
-        const testStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        // CRITICAL: Stop and release tracks immediately so WASAPI / hardware mic is 100% unlocked for SpeechRecognition!
-        testStream.getTracks().forEach((track) => track.stop());
+        const buildConstraints = (devId) => ({
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: true,
+          ...(devId ? { deviceId: { exact: devId } } : {})
+        });
+
+        let micStream;
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: buildConstraints(activeDeviceId) });
+        } catch (constraintErr) {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: true } });
+        }
+
+        // Now that permission is granted, device labels are unlocked — auto-switch to Bluetooth if found!
+        const discoveredBtId = await refreshAudioDevices();
+        const currentTrackDeviceId = micStream.getAudioTracks()[0]?.getSettings?.()?.deviceId;
+        if (
+          discoveredBtId &&
+          !manualMicOverrideRef.current &&
+          discoveredBtId !== currentTrackDeviceId
+        ) {
+          micStream.getTracks().forEach((t) => t.stop());
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: buildConstraints(discoveredBtId) });
+            activeDeviceId = discoveredBtId;
+          } catch (btErr) {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: true } });
+          }
+        }
+
+        await startHumanVoiceMonitor(micStream, preCreatedCtx);
       } catch (micErr) {
+        if (preCreatedCtx) {
+          try { preCreatedCtx.close(); } catch (e) { }
+        }
         console.warn('Microphone permission or hardware error:', micErr);
         isListeningRef.current = false;
         setIsListening(false);
         setVoiceDetected(false);
         setError(
-          'Microphone access was denied or no microphone was detected. Please click the lock or camera icon in your browser URL bar to allow microphone access, or choose one of the symptom prompts below.'
+          'Microphone access was denied or no microphone was detected. Please allow microphone access in your browser URL bar, or click a symptom prompt below.'
         );
         return;
       }
     }
 
-    // 2. Abort any previous session safely
+    if (!isListeningRef.current) return;
+
+    // 2. Optionally run browser SpeechRecognition for instant live words (if non-blocking; PCM WAV handles fallback 100%)
+    if (!SpeechRecognition) {
+      setIsListening(true);
+      setError('');
+      return;
+    }
+
     if (recognitionRef.current) {
       try {
         recognitionRef.current.abort();
-      } catch (e) {}
+      } catch (e) { }
     }
 
-    // 3. Instantiate fresh SpeechRecognition with continuous listening and live interim results
     try {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
-      // Bilingual Indian locale: seamlessly recognizes Hindi, Hinglish, and English clinical terms
-      recognition.lang = 'hi-IN';
+      recognition.lang = langOverride || speechLang || 'hi-IN';
 
       recognition.onstart = () => {
         setIsListening(true);
         setError('');
       };
 
-      recognition.onsoundstart = () => {
-        setVoiceDetected(true);
-      };
-
-      recognition.onspeechstart = () => {
-        setVoiceDetected(true);
-      };
-
-      recognition.onspeechend = () => {
-        setVoiceDetected(false);
-      };
-
-      recognition.onsoundend = () => {
-        setVoiceDetected(false);
-      };
-
       recognition.onresult = (event) => {
+        hadHumanSpeechRef.current = true;
+        setHumanVoiceActive(true);
         setVoiceDetected(true);
+        setMicWarning('');
+
         let sessionFinal = '';
         let sessionInterim = '';
 
@@ -322,110 +661,105 @@ const VoiceAssistant = () => {
         currentFinalRef.current = sessionFinal;
         const fullText = (sessionAccumulatorRef.current + sessionFinal + sessionInterim).trim();
         if (fullText) {
+          latestTranscriptRef.current = fullText;
           setTranscript(fullText);
           setDetectedLanguage(detectLanguage(fullText));
         }
       };
 
       recognition.onerror = (event) => {
-        console.warn('Speech recognition error event:', event.error);
-        if (event.error === 'no-speech') {
-          // Keep listening even if user paused to think
-          return;
-        }
-
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          isListeningRef.current = false;
-          setIsListening(false);
-          setVoiceDetected(false);
-          setError(
-            'Microphone access blocked. Please click the lock icon in the browser address bar and set Microphone to "Allow".'
-          );
-        } else if (event.error === 'audio-capture') {
-          isListeningRef.current = false;
-          setIsListening(false);
-          setVoiceDetected(false);
-          setError(
-            'No microphone was detected. Please ensure your microphone is connected and not muted in Windows sound settings.'
-          );
-        } else if (event.error === 'network') {
-          isListeningRef.current = false;
-          setIsListening(false);
-          setVoiceDetected(false);
-          setError(
-            'Network issue reaching speech recognition service. Please check your internet connection, or click any symptom prompt below.'
-          );
-        }
+        // Never kill our live PCM WAV recorder on browser SpeechRecognition errors!
+        console.warn('Browser SpeechRecognition optional preview skipped:', event.error);
       };
 
       recognition.onend = () => {
-        // Auto-restart if listening was not explicitly stopped by the user
         if (isListeningRef.current) {
           sessionAccumulatorRef.current = (sessionAccumulatorRef.current + currentFinalRef.current).trim() + ' ';
           currentFinalRef.current = '';
-          try {
-            recognition.start();
-          } catch (e) {
-            setTimeout(() => {
-              if (isListeningRef.current) {
-                try { recognition.start(); } catch (err) {}
-              }
-            }, 120);
-          }
-        } else {
-          setIsListening(false);
-          setVoiceDetected(false);
         }
       };
 
       recognitionRef.current = recognition;
       recognition.start();
     } catch (err) {
-      console.error('Failed to start SpeechRecognition:', err);
-      isListeningRef.current = false;
-      setIsListening(false);
-      setVoiceDetected(false);
-      setError('Unable to activate speech recognition. Please check microphone permissions or type your symptoms below.');
+      console.warn('Optional SpeechRecognition start skipped, using direct WAV AI:', err);
     }
   };
 
   const stopRecognition = () => {
     isListeningRef.current = false;
+    if (autoSubmitTimerRef.current) clearTimeout(autoSubmitTimerRef.current);
+    if (noResultTimerRef.current) clearTimeout(noResultTimerRef.current);
     setIsListening(false);
     setVoiceDetected(false);
+    setExclusiveSpeechMode(false);
+    setMicWarning('');
+    stopHumanVoiceMonitor();
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
       } catch (e) {
-        try { recognitionRef.current.abort(); } catch (err) {}
+        try { recognitionRef.current.abort(); } catch (err) { }
       }
     }
   };
 
-  // Toggle Microphone
+  // Toggle Microphone: Click to Start Listening, Click again to Stop & Auto-Transcribe/Recommend!
   const toggleListening = () => {
     if (isListening) {
-      stopRecognition();
+      if (pcmChunksRef.current.length > 0 || latestTranscriptRef.current.trim()) {
+        handleAnalyze(latestTranscriptRef.current || undefined);
+      } else {
+        stopRecognition();
+      }
     } else {
       setError('');
+      setMicWarning('');
       sessionAccumulatorRef.current = transcript.trim() ? transcript.trim() + ' ' : '';
       currentFinalRef.current = '';
+      latestTranscriptRef.current = transcript.trim();
       isListeningRef.current = true;
       setIsListening(true);
-      startRecognition();
+
+      let syncCtx = null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        try {
+          syncCtx = new AudioCtx();
+        } catch (e) { }
+      }
+      startRecognition(syncCtx);
     }
   };
 
-  // Submit transcript to Backend AI NLP & ML Inference
+  // Submit transcript and/or 16kHz PCM WAV audio to Backend Transcription + LLM + Level-Aware Doctor Predictor
   const handleAnalyze = async (textToAnalyze, overrideLang) => {
+    const pcmSnapshot = [...pcmChunksRef.current];
+    const sampleRateSnapshot = pcmSampleRateRef.current;
+
     stopRecognition();
-    const queryText = textToAnalyze || transcript;
-    if (!queryText.trim()) {
-      setError('Please speak or enter your symptoms first.');
+
+    const queryText = (typeof textToAnalyze === 'string' ? textToAnalyze : transcript) || '';
+    let audioBase64 = null;
+    let audioMimeType = null;
+
+    if (!queryText.trim() && pcmSnapshot.length > 0) {
+      audioBase64 = encodePcmWavBase64(pcmSnapshot, sampleRateSnapshot);
+      audioMimeType = 'audio/wav';
+    }
+
+    if (!queryText.trim() && !audioBase64) {
+      setError('Please speak clearly into your microphone or type your symptoms first.');
       return;
     }
 
-    const langToSend = overrideLang || (detectedLanguage !== 'auto' ? detectedLanguage : detectLanguage(queryText));
+    const langToSend =
+      overrideLang ||
+      (queryText.trim()
+        ? (detectedLanguage !== 'auto' ? detectedLanguage : detectLanguage(queryText))
+        : (speechLang.startsWith('hi') ? 'hi' : 'en'));
+
+    analyzingRef.current = true;
     setAnalyzing(true);
     setError('');
     setErrorDetails(null);
@@ -434,6 +768,9 @@ const VoiceAssistant = () => {
     try {
       const response = await api.post('/predictions/voice-analyze', {
         speechText: queryText,
+        audioBase64,
+        audioMimeType,
+        humanVoiceDetected: hadHumanSpeechRef.current || Boolean(queryText.trim()),
         language: langToSend,
         userLat,
         userLng,
@@ -442,18 +779,26 @@ const VoiceAssistant = () => {
 
       if (response.data.success) {
         const data = response.data.data;
+        // Put recognized speech text directly into the Symptoms Transcript / Voice Input box!
+        const finalTranscript = data.transcript || data.speechText || queryText;
+        if (finalTranscript) {
+          latestTranscriptRef.current = finalTranscript;
+          setTranscript(finalTranscript);
+          setDetectedLanguage(detectLanguage(finalTranscript));
+        }
+        setHasRecordedAudio(false);
+        pcmChunksRef.current = [];
         setResult(data);
-        // Automatically speak back AI recommendation in detected language
-        speakAIResponse(data.bilingualSummary?.voiceText, langToSend);
+        // Automatically speak back AI recommendation in natural human-like voice
+        speakAIResponse(data.bilingualSummary?.voiceText, data.language || langToSend);
       }
     } catch (err) {
       console.error('Voice analysis failed:', err);
       const respData = err.response?.data;
       setError(
-        respData?.message || 'Failed to analyze symptoms. Please check backend connection.'
+        respData?.message || 'Failed to analyze symptoms. Please check backend & ML service connection.'
       );
       setErrorDetails(respData);
-      // If acute emergency triage was returned during error, show emergency guidance!
       if (respData?.emergencyTriage) {
         setResult({
           isEmergency: true,
@@ -476,20 +821,31 @@ const VoiceAssistant = () => {
         });
       }
     } finally {
+      analyzingRef.current = false;
       setAnalyzing(false);
     }
   };
 
-  // Text-to-Speech (AI Voice Playback with Language Matching)
+  // Text-to-Speech (Natural Human-Sounding AI Voice Playback with Language Matching)
   const speakAIResponse = (text, lang) => {
     if (!window.speechSynthesis || !text) return;
     window.speechSynthesis.cancel();
 
     const isHindi = lang === 'hi' || /[\u0900-\u097F]/.test(text);
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = isHindi ? 'hi-IN' : 'en-US';
-    utterance.rate = 0.95;
-    utterance.pitch = 1.0;
+    utterance.lang = isHindi ? 'hi-IN' : 'en-IN';
+    utterance.rate = 0.96;
+    utterance.pitch = 1.02;
+
+    const voices = window.speechSynthesis.getVoices() || [];
+    const preferredVoice = isHindi
+      ? voices.find((v) => /swara|google हिन्दी|hindi|hi-in/i.test(v.name) || v.lang === 'hi-IN')
+      : voices.find((v) => /neerja|aria|jenny|natural|google uk|google us|en-in/i.test(v.name)) ||
+        voices.find((v) => v.lang && v.lang.startsWith('en'));
+
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+    }
 
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
@@ -599,8 +955,8 @@ const VoiceAssistant = () => {
               justifyContent: 'center',
               boxShadow: isListening
                 ? (voiceDetected
-                    ? '0 0 0 10px rgba(34, 197, 94, 0.2), 0 8px 25px rgba(34, 197, 94, 0.4)'
-                    : '0 0 0 10px rgba(239, 68, 68, 0.2), 0 8px 25px rgba(239, 68, 68, 0.4)')
+                  ? '0 0 0 10px rgba(34, 197, 94, 0.2), 0 8px 25px rgba(34, 197, 94, 0.4)'
+                  : '0 0 0 10px rgba(239, 68, 68, 0.2), 0 8px 25px rgba(239, 68, 68, 0.4)')
                 : '0 8px 25px rgba(37, 99, 235, 0.35)',
               transition: 'all 0.25s ease'
             }}
@@ -609,27 +965,162 @@ const VoiceAssistant = () => {
           </button>
         </div>
 
-        {/* Live Status & Audio Sound Waves */}
+        {/* Live Human Voice Activity Detection & Audio Sound Waves */}
         {isListening ? (
           <div style={{ marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px', height: '24px', marginBottom: '0.45rem' }}>
-              <span className="wave-bar wave-bar-1" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
-              <span className="wave-bar wave-bar-2" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
-              <span className="wave-bar wave-bar-3" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
-              <span className="wave-bar wave-bar-4" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
-              <span className="wave-bar wave-bar-5" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
+              <span className="wave-bar wave-bar-1" style={{ backgroundColor: humanVoiceActive || voiceDetected ? '#16a34a' : '#ef4444' }} />
+              <span className="wave-bar wave-bar-2" style={{ backgroundColor: humanVoiceActive || voiceDetected ? '#16a34a' : '#ef4444' }} />
+              <span className="wave-bar wave-bar-3" style={{ backgroundColor: humanVoiceActive || voiceDetected ? '#16a34a' : '#ef4444' }} />
+              <span className="wave-bar wave-bar-4" style={{ backgroundColor: humanVoiceActive || voiceDetected ? '#16a34a' : '#ef4444' }} />
+              <span className="wave-bar wave-bar-5" style={{ backgroundColor: humanVoiceActive || voiceDetected ? '#16a34a' : '#ef4444' }} />
             </div>
-            <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: voiceDetected ? '#15803d' : '#dc2626', margin: 0 }}>
-              {voiceDetected ? '🟢 Voice Detected! Listening to symptoms...' : 'AI is Listening... Speak your symptoms now'}
+            <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: humanVoiceActive || voiceDetected ? '#15803d' : '#dc2626', margin: 0 }}>
+              {humanVoiceActive
+                ? '🟢 Human Voice Detected! Listening to symptoms...'
+                : voiceDetected
+                ? '🟢 Sound Detected! Speak clearly...'
+                : 'AI is Listening... Waiting for human voice'}
             </h3>
+            <div style={{ maxWidth: '300px', margin: '0.55rem auto 0' }}>
+              <div style={{ height: '6px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${Math.max(8, voiceEnergy)}%`,
+                    height: '100%',
+                    borderRadius: '999px',
+                    background: humanVoiceActive ? '#16a34a' : '#94a3b8',
+                    transition: 'width 0.1s ease, background-color 0.2s ease'
+                  }}
+                />
+              </div>
+              <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '0.25rem', fontWeight: 600 }}>
+                {exclusiveSpeechMode
+                  ? `Speech Recognition Mode (${speechLang}) • Activity: ${voiceEnergy}%`
+                  : `Human Vocal Band Filter (85 Hz – 3 kHz) • Signal: ${voiceEnergy}%`}
+              </div>
+            </div>
+            {micWarning && (
+              <div style={{
+                maxWidth: '520px',
+                margin: '0.7rem auto 0',
+                padding: '0.55rem 0.9rem',
+                borderRadius: '10px',
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                color: '#92400e',
+                fontSize: '0.8rem',
+                fontWeight: 600
+              }}>
+                ⚠️ {micWarning}
+              </div>
+            )}
           </div>
         ) : (
-          <div style={{ marginBottom: '1.25rem' }}>
+          <div style={{ marginBottom: '1rem' }}>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>
               Click the Microphone to Speak
             </h3>
           </div>
         )}
+
+        {/* Speech Language & Microphone Selector Bar */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '0.6rem',
+            marginBottom: '1.15rem'
+          }}
+        >
+          <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: '0.22rem', borderRadius: '999px', border: '1px solid #e2e8f0' }}>
+            {[
+              { code: 'hi-IN', label: '🇮🇳 Hindi / Hinglish' },
+              { code: 'en-IN', label: '🇬🇧 English' }
+            ].map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => {
+                  setSpeechLang(opt.code);
+                  if (isListening) {
+                    stopRecognition();
+                    setTimeout(() => {
+                      isListeningRef.current = true;
+                      setIsListening(true);
+                      startRecognition(null, opt.code);
+                    }, 120);
+                  }
+                }}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '0.3rem 0.8rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: speechLang === opt.code ? '#ffffff' : 'transparent',
+                  color: speechLang === opt.code ? 'var(--primary)' : '#64748b',
+                  boxShadow: speechLang === opt.code ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {audioDevices.length > 0 && (
+            <select
+              value={selectedMicId}
+              onChange={(e) => {
+                manualMicOverrideRef.current = true;
+                setSelectedMicId(e.target.value);
+                if (isListening) {
+                  stopRecognition();
+                }
+              }}
+              title="Select Microphone Device"
+              style={{
+                padding: '0.36rem 0.75rem',
+                borderRadius: '999px',
+                border: '1px solid #cbd5e1',
+                background: '#ffffff',
+                color: '#334155',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                maxWidth: '240px',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="">🎙️ Default Microphone</option>
+              {audioDevices.map((dev, idx) => (
+                <option key={dev.deviceId || idx} value={dev.deviceId}>
+                  {isBluetoothOrHeadset(dev.label) ? '🎧' : '🎙️'} {dev.label || `Microphone ${idx + 1}`}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setAutoAnalyzeEnabled((prev) => !prev)}
+            title="Automatically predict & recommend doctors right after you finish speaking"
+            style={{
+              border: autoAnalyzeEnabled ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
+              borderRadius: '999px',
+              padding: '0.34rem 0.8rem',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              background: autoAnalyzeEnabled ? '#f0fdf4' : '#f8fafc',
+              color: autoAnalyzeEnabled ? '#15803d' : '#64748b'
+            }}
+          >
+            {autoAnalyzeEnabled ? '⚡ Auto-Recommend: ON' : '⚡ Auto-Recommend: OFF'}
+          </button>
+        </div>
 
         {/* Aesthetic Modern Location Bar: Single Unified Capsule */}
         <div
@@ -767,6 +1258,8 @@ const VoiceAssistant = () => {
             placeholder="Describe your symptoms in Hindi or English (e.g. 'mujhe 2 din se tej bukhar hai')..."
             value={transcript}
             onChange={(e) => {
+              if (autoSubmitTimerRef.current) clearTimeout(autoSubmitTimerRef.current);
+              latestTranscriptRef.current = e.target.value;
               setTranscript(e.target.value);
               setDetectedLanguage(detectLanguage(e.target.value));
             }}
@@ -827,30 +1320,30 @@ const VoiceAssistant = () => {
               </button>
             )}
 
-            {/* Arrow Symbol Submit Button */}
+            {/* Arrow Symbol Submit Button (supports typed text OR live recorded voice) */}
             <button
               type="button"
               onClick={() => handleAnalyze(transcript)}
-              disabled={analyzing || !transcript.trim()}
-              title="Send / Analyze Symptoms"
+              disabled={analyzing || (!transcript.trim() && !isListening && !hasRecordedAudio)}
+              title={isListening ? 'Stop & Analyze Spoken Symptoms' : 'Send / Analyze Symptoms'}
               style={{
                 width: '44px',
                 height: '44px',
                 borderRadius: '14px',
                 border: 'none',
-                cursor: analyzing || !transcript.trim() ? 'not-allowed' : 'pointer',
+                cursor: analyzing || (!transcript.trim() && !isListening && !hasRecordedAudio) ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: analyzing || !transcript.trim()
+                background: analyzing || (!transcript.trim() && !isListening && !hasRecordedAudio)
                   ? '#e2e8f0'
                   : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                color: analyzing || !transcript.trim() ? '#94a3b8' : '#ffffff',
-                boxShadow: analyzing || !transcript.trim()
+                color: analyzing || (!transcript.trim() && !isListening && !hasRecordedAudio) ? '#94a3b8' : '#ffffff',
+                boxShadow: analyzing || (!transcript.trim() && !isListening && !hasRecordedAudio)
                   ? 'none'
                   : '0 4px 14px rgba(37, 99, 235, 0.35)',
                 transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                transform: analyzing || !transcript.trim() ? 'scale(1)' : 'scale(1)'
+                transform: 'scale(1)'
               }}
             >
               {analyzing ? (
@@ -961,17 +1454,17 @@ const VoiceAssistant = () => {
 
             const theme = isHigh
               ? {
-                  topBorder: '#ef4444',
-                  badgeBg: '#fef2f2',
-                  badgeText: '#dc2626',
-                  badgeBorder: '#fecaca',
-                  badgeDot: '#ef4444',
-                  titleColor: '#991b1b',
-                  accentColor: '#dc2626',
-                  shadow: '0 12px 35px -4px rgba(239, 68, 68, 0.12)'
-                }
+                topBorder: '#ef4444',
+                badgeBg: '#fef2f2',
+                badgeText: '#dc2626',
+                badgeBorder: '#fecaca',
+                badgeDot: '#ef4444',
+                titleColor: '#991b1b',
+                accentColor: '#dc2626',
+                shadow: '0 12px 35px -4px rgba(239, 68, 68, 0.12)'
+              }
               : isMedium
-              ? {
+                ? {
                   topBorder: '#f59e0b',
                   badgeBg: '#fffbeb',
                   badgeText: '#b45309',
@@ -981,7 +1474,7 @@ const VoiceAssistant = () => {
                   accentColor: '#d97706',
                   shadow: '0 12px 35px -4px rgba(245, 158, 11, 0.12)'
                 }
-              : {
+                : {
                   topBorder: '#10b981',
                   badgeBg: '#f0fdf4',
                   badgeText: '#15803d',
@@ -1024,7 +1517,7 @@ const VoiceAssistant = () => {
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                       <span
                         style={{
                           display: 'inline-flex',
@@ -1051,6 +1544,42 @@ const VoiceAssistant = () => {
                         />
                         {result.riskLevel} Clinical Triage Tier
                       </span>
+
+                      {result.doctorTier && (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '0.25rem 0.75rem',
+                            borderRadius: '999px',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            backgroundColor: '#eef2ff',
+                            color: '#4338ca',
+                            border: '1px solid #c7d2fe'
+                          }}
+                        >
+                          {result.doctorTier}
+                        </span>
+                      )}
+
+                      {result.isHumanVoiceDetected && (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '0.25rem 0.75rem',
+                            borderRadius: '999px',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            backgroundColor: '#f0fdf4',
+                            color: '#15803d',
+                            border: '1px solid #bbf7d0'
+                          }}
+                        >
+                          Human Voice Verified
+                        </span>
+                      )}
                     </div>
 
                     <h2
@@ -1068,7 +1597,7 @@ const VoiceAssistant = () => {
 
                   <button
                     type="button"
-                    onClick={() => speakAIResponse(result.bilingualSummary?.voiceText || adviceText)}
+                    onClick={() => speakAIResponse(result.bilingualSummary?.voiceText || adviceText, result.language)}
                     title="Listen to AI clinical voice advice"
                     style={{
                       display: 'inline-flex',
@@ -1256,10 +1785,10 @@ const VoiceAssistant = () => {
               <div>
                 <h3 style={{ fontSize: '1.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Stethoscope size={24} color="var(--primary)" />
-                  Verified Specialists: {result.recommendedSpecialization}
+                  Predicted Specialists ({result.riskLevel} Level): {result.recommendedSpecialization}
                 </h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                  Showing verified specialists near {locationName || 'Uttar Pradesh Healthcare Network'}:
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: '0.25rem 0 0' }}>
+                  {result.levelReasoning || `Showing level-matched verified specialists near ${locationName || 'Uttar Pradesh Healthcare Network'}:`}
                 </p>
               </div>
               <Link to="/doctors" className="btn btn-secondary btn-sm">

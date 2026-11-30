@@ -29,7 +29,7 @@ const SYMPTOM_KEYWORDS = {
     en: ['bone pain', 'bone ache', 'joint pain', 'joints hurt', 'bones hurt', 'aching bones', 'deep pain', 'rib pain'],
     hi: [
       'haddi dard', 'haddiyon me dard', 'haddiyo me dard', 'haddi me dard', 'haddiyon mein dard', 'jodon me dard', 'jodo me dard', 'kamar dard', 'joints pain', 'joint pain', 'bone pain',
-      'हड्डियों में दर्द', 'हड्डी दर्द', 'जोड़ों का दर्द', 'जोड़ों में दर्द', 'बोन पेन', 'जॉइंट पेन'
+      'हड्डियों में दर्द', 'हड्डियों में तेज दर्द', 'हड्डी में दर्द', 'हड्डी दर्द', 'हड्डियों', 'जोड़ों का दर्द', 'जोड़ों में दर्द', 'बोन पेन', 'जॉइंट पेन'
     ]
   },
   night_sweats: {
@@ -50,16 +50,40 @@ const SYMPTOM_KEYWORDS = {
     en: ['frequent infection', 'frequent infections', 'recurrent infection', 'often sick', 'low immunity', 'getting sick often', 'repeated fever'],
     hi: [
       'baar baar bimar', 'bar bar bimar', 'baar baar infection', 'jaldi bimar', 'sardi jukham', 'infection', 'bimar padna',
-      'बार-बार बीमार', 'संक्रमण', 'बार-बार संक्रमण', 'कम रोग प्रतिरोधक क्षमता', 'इन्फेक्शन', 'इंफेक्शन'
+      'बार-बार बीमार', 'बार बार बीमार', 'संक्रमण', 'बार-बार संक्रमण', 'बार बार संक्रमण', 'कम रोग प्रतिरोधक क्षमता', 'इन्फेक्शन', 'इंफेक्शन'
     ]
   },
   easy_bruising: {
     en: ['easy bruising', 'bruising easily', 'bruises', 'bleeding gums', 'nose bleed', 'purple spots', 'petechiae', 'blood spots'],
     hi: [
       'neel padna', 'neel pad gaya', 'neela nishan', 'khun behna', 'khoon nikalna', 'chot lagte hi neel', 'bruise', 'neel',
-      'नील पड़ना', 'खून बहना', 'नीले निशान', 'मसूड़ों से खून', 'ब्रूजिंग', 'ब्लीडिंग'
+      'नील पड़ना', 'नील पड़', 'नील', 'खून बहना', 'नीले निशान', 'मसूड़ों से खून', 'ब्रूजिंग', 'ब्लीडिंग'
     ]
   }
+};
+
+// Domain-specific clinical cues for accurate specialty prediction across all 9 hospital departments
+const DOMAIN_CLINICAL_KEYWORDS = {
+  Cardiologist: [
+    'chest pain', 'chest pressure', 'heart', 'palpitation', 'fast heartbeat', 'bp', 'blood pressure',
+    'seene me dard', 'seene mein dard', 'chhati me dard', 'dil ki dhadkan', 'सीने में दर्द', 'छाती में दर्द', 'दिल'
+  ],
+  Pulmonologist: [
+    'cough', 'shortness of breath', 'difficulty breathing', 'asthma', 'wheezing', 'lung', 'phlegm',
+    'khansi', 'khasi', 'saans phoolna', 'saans lene me taklif', 'खांसी', 'सांस', 'दमा'
+  ],
+  Neurologist: [
+    'headache', 'migraine', 'dizzy', 'dizziness', 'vertigo', 'seizure', 'numbness', 'tingling', 'memory loss',
+    'sir dard', 'sar dard', 'chakkar', 'sunn', 'सिर दर्द', 'चक्कर', 'माइग्रेन'
+  ],
+  Orthopedic: [
+    'fracture', 'sprain', 'knee pain', 'back pain', 'spine', 'shoulder pain', 'arthritis',
+    'ghutne me dard', 'kamar dard', 'ghutna', 'घुटने में दर्द', 'कमर दर्द'
+  ],
+  Dermatologist: [
+    'skin rash', 'rash', 'itching', 'eczema', 'allergy', 'pimples', 'hives', 'skin infection',
+    'khujli', 'daane', 'chamdi', 'fungal', 'खुजली', 'दाने', 'त्वचा', 'एलर्जी'
+  ]
 };
 
 // Uttar Pradesh & NCR City Identification from Speech / Text
@@ -188,7 +212,18 @@ const extractSymptomsFromSpeech = (text) => {
 
   const detectedCity = extractLocationFromSpeech(text);
 
-  return { symptoms, detectedList, detectedCity };
+  // Extract clinical cues across Cardiology, Pulmonology, Neurology, Orthopedics, Dermatology
+  const domainCues = [];
+  for (const [specialty, phrases] of Object.entries(DOMAIN_CLINICAL_KEYWORDS)) {
+    for (const phrase of phrases) {
+      if (cleanText.includes(phrase)) {
+        domainCues.push({ specialty, phrase });
+        break;
+      }
+    }
+  }
+
+  return { symptoms, detectedList, detectedCity, domainCues };
 };
 
 /**

@@ -138,6 +138,26 @@ const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
                 <Navigation size={11} color="#0284c7" /> {doctor.distanceKm} km away
               </span>
             )}
+
+            {doctor.matchScore !== undefined && doctor.matchScore !== null && (
+              <span
+                title={doctor.levelMatchReason || 'Predicted suitability for current triage level'}
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  color: '#6d28d9',
+                  backgroundColor: '#f5f3ff',
+                  padding: '0.22rem 0.6rem',
+                  borderRadius: '999px',
+                  border: '1px solid #ddd6fe',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem'
+                }}
+              >
+                {doctor.matchScore}% Level Fit
+              </span>
+            )}
           </div>
         </div>
 
@@ -226,6 +246,20 @@ const DoctorCard = ({ doctor, onBookClick, predictionId = null }) => {
             {doctor.address || doctor.location}
           </span>
         </div>
+
+        {doctor.levelMatchReason && (
+          <div style={{
+            fontSize: '0.78rem',
+            color: '#4338ca',
+            backgroundColor: '#eef2ff',
+            padding: '0.4rem 0.65rem',
+            borderRadius: '8px',
+            border: '1px solid #e0e7ff',
+            fontWeight: 600
+          }}>
+            AI Match: {doctor.levelMatchReason}
+          </div>
+        )}
       </div>
 
       {/* 3. Footer: Fee & Booking Buttons (Always Aligned to Bottom) */}

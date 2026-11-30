@@ -13,7 +13,8 @@ const EMERGENCY_RED_FLAGS = [
     patterns: [
       'chest pain', 'crushing chest', 'heart attack', 'chest pressure',
       'pain radiating to arm', 'pain radiating to jaw', 'irregular heartbeat with fainting',
-      'सीने में तेज दर्द', 'छाती में दर्द', 'दिल का दौरा'
+      'seene me dard', 'seene mein dard', 'seene me tez dard', 'chhati me dard', 'chhati mein dard', 'dil ka daura',
+      'सीने में तेज दर्द', 'सीने में दर्द', 'छाती में दर्द', 'दिल का दौरा'
     ],
     reason: 'Potential Acute Coronary Syndrome or cardiac event',
     action: 'Call emergency medical services immediately (112 / 108 / 911). Do not drive yourself to the hospital.'
@@ -23,6 +24,7 @@ const EMERGENCY_RED_FLAGS = [
     patterns: [
       'cannot breathe', 'severe shortness of breath', 'difficulty breathing',
       'choking', 'stridor', 'lips turning blue', 'cyanosis', 'severe asthma attack',
+      'saans nahi aa rahi', 'saans lene me taklif', 'saans lene mein taklif', 'dam ghutna',
       'सांस लेने में बहुत तकलीफ', 'दम घुटना', 'सांस नहीं आ रही'
     ],
     reason: 'Potential acute respiratory failure or severe airway compromise',
@@ -34,6 +36,7 @@ const EMERGENCY_RED_FLAGS = [
       'face drooping', 'arm weakness', 'speech slurred', 'slurred speech',
       'sudden paralysis', 'loss of vision', 'thunderclap headache', 'sudden confusion',
       'loss of consciousness', 'fainted and unresponsive', 'unconscious',
+      'behosh', 'aadha sharir sunn', 'chehra tedha', 'boli ladkhadana',
       'चेहरे का टेढ़ा होना', 'आधा शरीर सुन्न', 'बोली लड़खड़ाना', 'बेहोश'
     ],
     reason: 'Potential acute cerebrovascular accident (Stroke) or severe neurological compromise (FAST protocol)',
@@ -44,6 +47,7 @@ const EMERGENCY_RED_FLAGS = [
     patterns: [
       'coughing blood', 'vomiting blood', 'uncontrolled bleeding', 'profuse bleeding',
       'severe head injury', 'heavy blood loss',
+      'khoon ki ulti', 'khansi me khoon', 'khoon band nahi ho raha',
       'खून की उल्टी', 'खांसी में खून', 'खून बहना बंद नहीं हो रहा'
     ],
     reason: 'Potential internal hemorrhage or life-threatening blood loss',

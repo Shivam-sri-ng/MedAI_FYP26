@@ -124,8 +124,44 @@ const getMLPrediction = async (symptoms) => {
   return evaluateEmbeddedMLModel(symptoms);
 };
 
+/**
+ * Transcribe PCM WAV audio via Python ML Microservice (/transcribe)
+ * Works across all browsers and Bluetooth mics without requiring cloud LLM API keys.
+ */
+const transcribeAudioViaMLService = async (audioBase64, language = 'auto') => {
+  const ML_URL = process.env.ML_API_URL || 'http://127.0.0.1:5001';
+  try {
+    const response = await axios.post(
+      `${ML_URL}/transcribe`,
+      { audioBase64, language },
+      { timeout: 15000 }
+    );
+    if (response.data && response.data.success && response.data.transcript) {
+      return {
+        transcript: response.data.transcript,
+        language: response.data.language || language,
+        engine: response.data.engine || 'Python SpeechRecognition (WAV)'
+      };
+    }
+    const err = new Error(response.data?.error || 'Could not transcribe audio');
+    err.code = response.data?.code || 'TRANSCRIPTION_EMPTY';
+    err.statusCode = 422;
+    throw err;
+  } catch (error) {
+    if (error.response?.data) {
+      const err = new Error(error.response.data.error || 'Could not recognize speech in audio');
+      err.code = error.response.data.code || 'NO_SPEECH_RECOGNIZED';
+      err.statusCode = error.response.status || 422;
+      throw err;
+    }
+    autoStartPythonMLService();
+    throw error;
+  }
+};
+
 module.exports = {
   getMLPrediction,
   evaluateEmbeddedMLModel,
-  autoStartPythonMLService
+  autoStartPythonMLService,
+  transcribeAudioViaMLService
 };

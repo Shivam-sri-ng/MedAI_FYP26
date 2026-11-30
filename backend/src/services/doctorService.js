@@ -172,7 +172,7 @@ const mapToMedicalSpecialty = (rawSpecialty) => {
   if (clean.includes('oncolog') || clean.includes('cancer') || clean.includes('tumor')) return 'Oncologist';
   if (clean.includes('patholog') || clean.includes('biopsy') || clean.includes('lab')) return 'Pathologist';
   if (clean.includes('cardio') || clean.includes('heart')) return 'Cardiologist';
-  if (clean.includes('pulmon') || clean.includes('chest') || clean.includes('lung')) return 'Pulmonologist';
+  if (clean.includes('pulmon') || clean.includes('chest') || clean.includes('lung') || clean.includes('respirat')) return 'Pulmonologist';
   if (clean.includes('neuro') || clean.includes('brain') || clean.includes('nerve')) return 'Neurologist';
   if (clean.includes('ortho') || clean.includes('bone') || clean.includes('joint')) return 'Orthopedic';
   if (clean.includes('derma') || clean.includes('skin')) return 'Dermatologist';
@@ -180,8 +180,180 @@ const mapToMedicalSpecialty = (rawSpecialty) => {
   return 'General Physician';
 };
 
-const determineRecommendedSpecialization = (riskLevelOrSpecialty) => {
-  return mapToMedicalSpecialty(riskLevelOrSpecialty);
+/**
+ * Infer medical specialty domain from free text or binary symptom object
+ */
+const inferDomainSpecialty = (symptomContext) => {
+  if (!symptomContext) return null;
+
+  if (typeof symptomContext === 'string') {
+    const text = symptomContext.toLowerCase();
+    if (/(chest pain|heart|palpitation|cardiac|bp|blood pressure|seene\s+(?:me|mein)\s+(?:\w+\s+)?dard|chhati\s+(?:me|mein)\s+(?:\w+\s+)?dard|dil|सीने में|छाती में|दिल)/i.test(text)) {
+      return 'Cardiologist';
+    }
+    if (/(breath|cough|asthma|wheez|lung|pulmon|saans|sans|khansi|khasi|dam|सांस|खांसी|दमा)/i.test(text)) {
+      return 'Pulmonologist';
+    }
+    if (/(headache|migraine|dizzy|dizziness|seizure|stroke|paralysis|numb|sir dard|sar dard|chakkar|behosh|सिर दर्द|चक्कर|बेहोश)/i.test(text)) {
+      return 'Neurologist';
+    }
+    if (/(rash|itch|skin|eczema|allergy|hives|khujli|daane|chamdi|त्वचा|खुजली|दाने)/i.test(text)) {
+      return 'Dermatologist';
+    }
+
+    // Check hematology / oncology hallmark words before general bone pain
+    const hasBloodHallmarks = /(bruis|bleed|lymph|swollen node|night sweat|frequent infection|neel|gaanth|gilti|khoon|paseena|pasina|नील|गांठ|खून|पसीना)/i.test(text);
+    const hasWeightLoss = /(weight loss|losing weight|wazan kam|vajan kam|वजन कम)/i.test(text);
+    if (hasBloodHallmarks && hasWeightLoss) {
+      return 'Hematologist';
+    }
+    if (hasBloodHallmarks) {
+      return 'Hematologist';
+    }
+    if (/(tumor|cancer|lump|unexplained weight loss|गांठ|कैंसर)/i.test(text)) {
+      return 'Oncologist';
+    }
+    if (/(bone pain|joint pain|fracture|knee|back pain|spine|arthritis|haddi|jodon|kamar dard|हड्डी|जोड़ों|कमर दर्द)/i.test(text)) {
+      return 'Orthopedic';
+    }
+    return null;
+  }
+
+  if (typeof symptomContext === 'object') {
+    const s = symptomContext;
+    const bloodScore =
+      (Number(s.easy_bruising) ? 2 : 0) +
+      (Number(s.swollen_nodes) ? 2 : 0) +
+      (Number(s.night_sweats) ? 1 : 0) +
+      (Number(s.frequent_infections) ? 1 : 0);
+
+    if (bloodScore >= 2) return 'Hematologist';
+    if (Number(s.weight_loss) && Number(s.swollen_nodes)) return 'Oncologist';
+    if (Number(s.bone_pain) && !bloodScore) return 'Orthopedic';
+  }
+
+  return null;
+};
+
+/**
+ * Predict medical specialization strictly according to Triage / Risk Level AND Symptom Context
+ * @param {string} riskLevelOrSpecialty - 'LOW' | 'MEDIUM' | 'HIGH' | 'EMERGENCY' | 'URGENT' | 'ROUTINE' | 'SELF_CARE' or specialty name
+ * @param {string|Object|null} symptomContext - optional symptom text or binary symptom object
+ * @returns {string} normalized medical specialty
+ */
+const determineRecommendedSpecialization = (riskLevelOrSpecialty, symptomContext = null) => {
+  const input = String(riskLevelOrSpecialty || 'LOW').trim();
+  const upper = input.toUpperCase();
+  const levelTokens = ['LOW', 'MEDIUM', 'HIGH', 'EMERGENCY', 'URGENT', 'ROUTINE', 'SELF_CARE'];
+
+  // If caller already passed a concrete specialty name (not a risk level token)
+  if (!levelTokens.includes(upper)) {
+    return mapToMedicalSpecialty(input);
+  }
+
+  const domainSpecialty = inferDomainSpecialty(symptomContext);
+
+  if (upper === 'EMERGENCY' || upper === 'HIGH') {
+    return domainSpecialty || 'Hematologist';
+  }
+
+  if (upper === 'MEDIUM' || upper === 'URGENT') {
+    if (domainSpecialty && domainSpecialty !== 'Hematologist' && domainSpecialty !== 'Oncologist') {
+      return domainSpecialty;
+    }
+    return 'Pathologist';
+  }
+
+  // LOW / ROUTINE / SELF_CARE
+  if (domainSpecialty === 'Dermatologist') {
+    return 'Dermatologist';
+  }
+  return 'General Physician';
+};
+
+/**
+ * Secondary fallback specialization appropriate for the given risk level
+ */
+const getSecondarySpecialtyForLevel = (primarySpecialty, riskLevel = 'LOW') => {
+  const level = String(riskLevel || 'LOW').toUpperCase();
+  if (level === 'EMERGENCY' || level === 'HIGH') {
+    if (primarySpecialty === 'Hematologist') return 'Oncologist';
+    if (primarySpecialty === 'Oncologist') return 'Hematologist';
+    return 'Pathologist';
+  }
+  if (level === 'MEDIUM' || level === 'URGENT') {
+    return primarySpecialty === 'Pathologist' ? 'General Physician' : 'Pathologist';
+  }
+  return 'General Physician';
+};
+
+/**
+ * Score a doctor candidate based on triage level, specialization fit, seniority/tier, and proximity
+ */
+const scoreDoctorForLevel = (doc, { primarySpecialty, secondarySpecialty, riskLevel, hasEffectiveCoords }) => {
+  const level = String(riskLevel || 'LOW').toUpperCase();
+  const docSpec = (doc.specialization || '').toLowerCase();
+  const primaryLower = (primarySpecialty || '').toLowerCase();
+  const secondaryLower = (secondarySpecialty || '').toLowerCase();
+  const exp = Number(doc.experience || 0);
+  const fee = Number(doc.consultationFee || 500);
+  const qual = String(doc.qualification || '').toUpperCase();
+
+  let score = 0;
+  const reasons = [];
+
+  if (primarySpecialty && docSpec === primaryLower) {
+    score += 50;
+    reasons.push(`Exact ${primarySpecialty} match for ${level} level`);
+  } else if (secondarySpecialty && docSpec === secondaryLower) {
+    score += 25;
+    reasons.push(`Backup ${secondarySpecialty} match for ${level} level`);
+  }
+
+  if (level === 'EMERGENCY' || level === 'HIGH') {
+    if (exp >= 12) {
+      score += 25;
+      reasons.push(`Senior specialist (${exp} yrs exp)`);
+    } else if (exp >= 8) {
+      score += 15;
+    } else {
+      score += 5;
+    }
+    if (/(DM|MCH|DNB|FACP|FACC|FCCP)/.test(qual)) {
+      score += 10;
+      reasons.push('Super-specialty board qualification');
+    }
+  } else if (level === 'MEDIUM' || level === 'URGENT') {
+    if (exp >= 8) {
+      score += 20;
+      reasons.push(`Experienced mid-tier specialist (${exp} yrs)`);
+    } else {
+      score += 10;
+    }
+    if (/(MD|MS|DNB|DCP)/.test(qual)) {
+      score += 8;
+    }
+  } else {
+    // LOW / ROUTINE / SELF_CARE
+    score += Math.min(exp, 10);
+    if (fee <= 600) {
+      score += 10;
+      reasons.push('Accessible primary care fee');
+    }
+  }
+
+  if (hasEffectiveCoords && doc.distanceKm !== null && doc.distanceKm !== undefined) {
+    if (doc.distanceKm <= 10) score += 20;
+    else if (doc.distanceKm <= 25) score += 15;
+    else if (doc.distanceKm <= 50) score += 10;
+    else score += Math.max(0, 5 - Math.floor(doc.distanceKm / 100));
+  }
+
+  return {
+    matchScore: Math.min(100, score),
+    recommendedForLevel: level,
+    levelMatchReason: reasons.length > 0 ? reasons.join(' • ') : `Verified ${doc.specialization}`
+  };
 };
 
 /**
@@ -190,22 +362,28 @@ const determineRecommendedSpecialization = (riskLevelOrSpecialty) => {
  * 2. If no specialist within 50 km, dynamically retrieves the nearest UP Regional Medical Center specialists!
  */
 const getRecommendedDoctorsList = async (arg1 = {}, arg2 = 6, arg3 = null, arg4 = null) => {
-  let specialization, limit, userLat, userLng, manualLocation;
+  let specialization, secondarySpecialty, riskLevel, limit, userLat, userLng, manualLocation;
 
   if (typeof arg1 === 'string') {
     specialization = arg1;
+    secondarySpecialty = null;
+    riskLevel = 'LOW';
     limit = typeof arg2 === 'number' ? arg2 : 6;
     userLat = arg3;
     userLng = arg4;
     manualLocation = null;
   } else if (typeof arg1 === 'object' && arg1 !== null) {
     specialization = arg1.specialization;
+    secondarySpecialty = arg1.secondarySpecialty || null;
+    riskLevel = arg1.riskLevel || 'LOW';
     limit = arg1.limit || 6;
     userLat = arg1.userLat !== undefined ? arg1.userLat : null;
     userLng = arg1.userLng !== undefined ? arg1.userLng : null;
     manualLocation = arg1.manualLocation || null;
   } else {
     specialization = 'General Physician';
+    secondarySpecialty = null;
+    riskLevel = 'LOW';
     limit = 6;
     userLat = null;
     userLng = null;
@@ -213,6 +391,9 @@ const getRecommendedDoctorsList = async (arg1 = {}, arg2 = 6, arg3 = null, arg4 
   }
 
   const targetSpecialty = specialization ? mapToMedicalSpecialty(specialization) : null;
+  const fallbackSpecialty = secondarySpecialty
+    ? mapToMedicalSpecialty(secondarySpecialty)
+    : getSecondarySpecialtyForLevel(targetSpecialty, riskLevel);
   let effectiveLat = userLat;
   let effectiveLng = userLng;
 
@@ -242,8 +423,10 @@ const getRecommendedDoctorsList = async (arg1 = {}, arg2 = 6, arg3 = null, arg4 
     !isNaN(Number(effectiveLat)) &&
     !isNaN(Number(effectiveLng));
 
-  logger.info('DOCTOR_SEARCH', `Initiating verified doctor search across Uttar Pradesh`, {
+  logger.info('DOCTOR_SEARCH', `Initiating level-aware verified doctor search across Uttar Pradesh`, {
+    riskLevel,
     targetSpecialty: targetSpecialty || 'ALL',
+    fallbackSpecialty,
     hasUserCoords: hasEffectiveCoords,
     userCoords: hasEffectiveCoords ? `${effectiveLat}, ${effectiveLng}` : 'None provided',
     manualLocation: manualLocation || 'None'
@@ -324,50 +507,81 @@ const getRecommendedDoctorsList = async (arg1 = {}, arg2 = 6, arg3 = null, arg4 
       }
     }
 
-    // Filter local candidates by targetSpecialty
+    // Filter local candidates by targetSpecialty (or secondary level specialty if primary absent)
     let specialtyLocal = localDoctors;
     if (targetSpecialty) {
-      const match = localDoctors.filter(
+      const exactMatch = localDoctors.filter(
         (d) => d.specialization?.toLowerCase() === targetSpecialty.toLowerCase()
       );
-      specialtyLocal = match.length > 0 ? match : [];
+      if (exactMatch.length > 0) {
+        specialtyLocal = exactMatch;
+      } else {
+        const secondaryLocal = localDoctors.filter(
+          (d) => d.specialization?.toLowerCase() === fallbackSpecialty.toLowerCase()
+        );
+        specialtyLocal = secondaryLocal.length > 0 ? secondaryLocal : [];
+      }
     }
 
     let finalSelection = specialtyLocal;
 
     // 2. Second Pass: Adaptive UP Regional Fallback
-    // If no exact matching specialist is within 50 km (e.g. user in a smaller UP district like Sambhal, Hardoi, Banda),
-    // find the closest verified specialist in Uttar Pradesh medical centers (Lucknow, Kanpur, Agra, Varanasi, Prayagraj, etc.)!
     if (finalSelection.length === 0 && hasEffectiveCoords) {
       logger.info('DOCTOR_SEARCH', 'No local specialist within 50 km. Engaging UP Regional Medical Hub adaptive expansion.');
       const specialtyAll = allWithDistance.filter(
         (d) => !targetSpecialty || d.specialization?.toLowerCase() === targetSpecialty.toLowerCase()
       );
-      finalSelection = specialtyAll.length > 0 ? specialtyAll : allWithDistance;
+      if (specialtyAll.length > 0) {
+        finalSelection = specialtyAll;
+      } else {
+        const secondaryAll = allWithDistance.filter(
+          (d) => d.specialization?.toLowerCase() === fallbackSpecialty.toLowerCase()
+        );
+        finalSelection = secondaryAll.length > 0 ? secondaryAll : allWithDistance;
+      }
     } else if (finalSelection.length === 0) {
-      // Fallback without GPS coords
-      finalSelection = verifiedCandidates.filter(
+      const exactFallback = verifiedCandidates.filter(
         (d) => !targetSpecialty || d.specialization?.toLowerCase() === targetSpecialty.toLowerCase()
       );
+      if (exactFallback.length > 0) {
+        finalSelection = exactFallback;
+      } else {
+        const secFallback = verifiedCandidates.filter(
+          (d) => d.specialization?.toLowerCase() === fallbackSpecialty.toLowerCase()
+        );
+        finalSelection = secFallback.length > 0 ? secFallback : verifiedCandidates;
+      }
     }
 
-    // Sort: Nearest distance first if coordinates available, otherwise by experience
-    if (hasEffectiveCoords) {
-      finalSelection.sort((a, b) => {
-        if (a.distanceMetres !== null && b.distanceMetres !== null) {
-          return a.distanceMetres - b.distanceMetres;
-        }
-        return (b.experience || 0) - (a.experience || 0);
-      });
-    } else {
-      finalSelection.sort((a, b) => (b.experience || 0) - (a.experience || 0));
-    }
+    // 3. Level-aware Doctor Suitability Scoring & Ranking
+    const scoredSelection = finalSelection.map((doc) => ({
+      ...doc,
+      ...scoreDoctorForLevel(doc, {
+        primarySpecialty: targetSpecialty,
+        secondarySpecialty: fallbackSpecialty,
+        riskLevel,
+        hasEffectiveCoords
+      })
+    }));
 
-    const results = finalSelection.slice(0, limit);
+    scoredSelection.sort((a, b) => {
+      if (b.matchScore !== a.matchScore) {
+        return b.matchScore - a.matchScore;
+      }
+      if (hasEffectiveCoords && a.distanceMetres !== null && b.distanceMetres !== null) {
+        return a.distanceMetres - b.distanceMetres;
+      }
+      return (b.experience || 0) - (a.experience || 0);
+    });
 
-    logger.info('DOCTOR_SEARCH', `Search completed: Returning ${results.length} verified UP doctors`, {
+    const results = scoredSelection.slice(0, limit);
+
+    logger.info('DOCTOR_SEARCH', `Search completed: Returning ${results.length} level-ranked UP doctors`, {
       returnedCount: results.length,
+      riskLevel,
       targetSpecialty,
+      topDoctor: results[0]?.name || 'None',
+      topScore: results[0]?.matchScore || 0,
       closestDistanceKm: results[0]?.distanceKm || 'N/A'
     });
 
@@ -382,6 +596,8 @@ module.exports = {
   calculateDistanceMetres,
   mapToMedicalSpecialty,
   determineRecommendedSpecialization,
+  getSecondarySpecialtyForLevel,
+  scoreDoctorForLevel,
   getRecommendedDoctorsList,
   KNOWN_CITY_COORDINATES,
   MAX_SEARCH_RADIUS_METRES

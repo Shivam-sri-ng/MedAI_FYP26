@@ -13,7 +13,6 @@ import {
   AlertTriangle,
   Stethoscope,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   ArrowUp,
   Crosshair,
@@ -568,28 +567,8 @@ const VoiceAssistant = () => {
         position: 'relative',
         marginBottom: '2rem'
       }}>
-        {/* Merged Unified Bilingual Voice Engine Capsule */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.45rem 1.15rem',
-            background: 'linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%)',
-            borderRadius: '999px',
-            marginBottom: '1.35rem',
-            border: '1.5px solid #bfdbfe',
-            boxShadow: '0 2px 8px rgba(37, 99, 235, 0.08)'
-          }}
-        >
-          <Sparkles size={16} color="#2563eb" />
-          <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#1e40af' }}>
-            Bilingual AI Voice Engine Active &bull; Hindi, English &amp; Hinglish Merged
-          </span>
-        </div>
-
         {/* Animated Microphone Button */}
-        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1rem' }}>
+        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1.25rem' }}>
           {isListening && (
             <div style={{
               position: 'absolute',
@@ -640,21 +619,15 @@ const VoiceAssistant = () => {
               <span className="wave-bar wave-bar-4" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
               <span className="wave-bar wave-bar-5" style={{ backgroundColor: voiceDetected ? '#16a34a' : '#ef4444' }} />
             </div>
-            <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: voiceDetected ? '#15803d' : '#dc2626', margin: '0 0 0.2rem' }}>
+            <h3 style={{ fontSize: '1.22rem', fontWeight: 800, color: voiceDetected ? '#15803d' : '#dc2626', margin: 0 }}>
               {voiceDetected ? '🟢 Voice Detected! Listening to symptoms...' : 'AI is Listening... Speak your symptoms now'}
             </h3>
-            <span style={{ fontSize: '0.84rem', color: '#64748b' }}>
-              Speak naturally in Hindi, English, or Hinglish &bull; Click microphone button again when done speaking
-            </span>
           </div>
         ) : (
           <div style={{ marginBottom: '1.25rem' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 0.25rem', color: '#0f172a' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>
               Click the Microphone to Speak
             </h3>
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-              Bilingual: Supports Hindi, English, and Hinglish &bull; or click any sample prompt below
-            </span>
           </div>
         )}
 
